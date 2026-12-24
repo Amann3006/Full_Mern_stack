@@ -6,8 +6,12 @@ const {
     updateUser,
     deleteUser,
 } = require("../controllers/user.controller");
+const { protect } = require("../middleware/auth");
 
 const router = express.Router();
+
+// Protect all /api/users routes with JWT authentication middleware
+router.use(protect);
 
 // POST /api/users
 router.post("/", createUser);

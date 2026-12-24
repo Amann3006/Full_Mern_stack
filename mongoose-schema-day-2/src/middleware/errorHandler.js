@@ -45,7 +45,30 @@ const errorHandler = (err, req, res, next) => {
         });
     }
 
-    // 4. Fallback for unexpected errors (never expose stack traces or DB internals)
+    // 4. Malformed JSON request body
+    if (err instanceof SyntaxError && err.status === 400 && "body" in err) {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid JSON payload in request body",
+        });
+    }
+
+    // 5. JWT authentication errors
+    if (err.name === "JsonWebTokenError") {
+        return res.status(401).json({
+            success: false,
+            message: "Invalid authentication token",
+        });
+    }
+
+    if (err.name === "TokenExpiredError") {
+        return res.status(401).json({
+            success: false,
+            message: "Session expired. Please log in again.",
+        });
+    }
+
+    // 6. Fallback for unexpected errors (never expose stack traces or DB internals)
     return res.status(500).json({
         success: false,
         message: "Internal server error",

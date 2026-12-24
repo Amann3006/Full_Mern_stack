@@ -1,395 +1,247 @@
-# Mongoose User Management API
+# UserHub — Full-Stack User Management Dashboard with JWT Authentication
 
-A backend REST API built with **Node.js**, **Express.js**, **MongoDB**, and **Mongoose** for **Day 2 – Schemas Design with Mongoose (Level 2)**. It demonstrates structured schema design, field-level validation, virtual properties, CRUD endpoints, and centralized error handling.
+**Day 3: JWT Authentication & Middleware Guard (Level 3 – Complete Full-Stack Project)**
 
----
-
-## Project Overview
-
-This project manages user records in MongoDB using a Mongoose schema and model. It ensures incoming data is cleaned, validated, and structured before being persisted, exposes a computed `fullName` virtual property in JSON/object responses without storing redundant data in MongoDB, and handles validation, duplicate key, and casting errors cleanly without exposing stack traces or internal database details.
+A secure, modular full-stack web application built on top of the Day 2 Mongoose User Management API. It adds complete user authentication (signup, login, logout), bcrypt password hashing, HTTP-only cookie JWT sessions, reusable Express authentication middleware, React Context session management, protected frontend routes, automated backend/frontend testing, and a modern SaaS dashboard interface.
 
 ---
 
-## Features
+## 1. Project Overview
 
-- Structured MongoDB collection (`users`) using a Mongoose schema and model
-- Automatic field normalization (`trim`, `lowercase`, `default`) and `timestamps` (`createdAt`, `updatedAt`)
-- Built-in Mongoose validation with meaningful, field-specific error messages
-- `fullName` virtual property included in JSON and object output (not stored in MongoDB)
-- Full CRUD REST API endpoints (`/api/users`)
-- Update validation enabled with `runValidators: true` and updated document return via `returnDocument: "after"`
-- Centralized Express error-handling middleware for:
-  - `ValidationError` (`400 Bad Request`)
-  - MongoDB duplicate key error `11000` (`409 Conflict`)
-  - `CastError` for invalid ObjectIds and invalid field types (`400 Bad Request`)
-  - Safe generic fallback (`500 Internal Server Error`)
+UserHub upgrades the Day 2 REST API (`mongoose-schema-day-2`) into a full-stack application without breaking existing schema design, virtual properties (`fullName`), field-level validation, CRUD endpoints, or centralized error handling.
+
+- **Day 2 Preserved:** `User` schema fields (`firstName`, `lastName`, `email`, `age`, `isActive`, `timestamps`, `fullName` virtual), `runValidators: true`, `returnDocument: "after"`, centralized `errorHandler.js`, and `/api/users` CRUD endpoints.
+- **Day 3 Added:** Password hashing with `bcrypt`, JWT generation & HTTP-only cookie delivery, `protect` Express middleware (cookie + Bearer header support), `/api/auth` routes, React + Tailwind CSS dashboard (`frontend/`), `AuthContext` session restoration, 6 responsive screens, Jest + Supertest backend tests, Vitest + Testing Library frontend tests, genuine screenshots, and a professional PDF report.
 
 ---
 
-## Technologies Used
+## 2. Features
 
-- **Node.js** – JavaScript runtime
-- **Express.js (v5)** – Web framework for REST API routing and middleware
-- **MongoDB** – NoSQL document database
-- **Mongoose (v9)** – ODM library for schema design, validation, virtuals, and queries
-- **dotenv** – Loads environment variables from `.env`
-- **nodemon** *(devDependency)* – Auto-restarts the server during development
+### Authentication & Security
+- **Signup:** Validates name, email, password (min 6 chars), and confirm password on both frontend and backend; rejects duplicate emails (`409`); hashes passwords with `bcrypt`; never returns passwords in API responses.
+- **Login:** Verifies credentials securely using `bcrypt.compare()`, issues a signed JWT inside an HTTP-only cookie (`SameSite=Lax` in dev, `Secure` + `SameSite=None` in production), and returns generic `401` messages to prevent account enumeration.
+- **Logout:** Clears the HTTP-only authentication cookie server-side and resets React `AuthContext` state before redirecting to `/login`.
+- **Session Restoration:** Checks `GET /api/auth/me` on app mount so refreshing the browser keeps authenticated users logged in without storing tokens in `localStorage`.
+- **Express JWT Middleware (`protect`):** Reads JWT from the HTTP-only cookie (with `Authorization: Bearer <token>` fallback), verifies signature & expiration with `JWT_SECRET`, attaches `req.userId` and `req.user`, and returns HTTP `401` for missing, invalid, or expired tokens.
+
+### Dashboard & User Management
+- **Dashboard Overview:** Live stat cards (Total, Active, Inactive, Admin users) and recent users table fetched from protected `/api/users`.
+- **User Management (CRUD):** Clean responsive table, debounced server-backed search (`?search=`), add/edit modal with field-level validation, delete confirmation dialog, loading/empty/error states, and toast notifications.
+- **User Profile:** Displays authenticated user account details retrieved from `GET /api/auth/me` and logout action.
+- **Unauthorized Screen:** Clear HTTP 401 Access Denied view with quick links back to Login and Signup.
 
 ---
 
-## Folder Structure
+## 3. Technology Stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend** | React 19, Vite, JavaScript, React Router v7, React Context API, Axios, Tailwind CSS v4, Lucide Icons |
+| **Backend** | Node.js, Express 5, MongoDB, Mongoose 9, JWT (`jsonwebtoken`), `bcrypt`, `cookie-parser`, `cors`, `dotenv` |
+| **Testing** | Jest + Supertest (Backend API & middleware), Vitest + React Testing Library + jsdom (Frontend UI & Context) |
+
+---
+
+## 4. Project Folder Structure
 
 ```text
-mongoose-schema-day-2/
-├── src/
-│   ├── config/
-│   │   └── db.js                 # MongoDB connection setup using mongoose.connect()
-│   ├── controllers/
-│   │   └── user.controller.js    # CRUD request handlers
-│   ├── middleware/
-│   │   └── errorHandler.js       # Centralized Express error-handling middleware
-│   ├── models/
-│   │   └── User.js               # User schema, validation, virtuals, and model
-│   ├── routes/
-│   │   └── user.routes.js        # /api/users route definitions
-│   ├── app.js                    # Express app configuration & middleware registration
-│   └── server.js                 # Loads env, connects to DB, starts HTTP server
-├── .env                          # Local environment variables (ignored by Git)
-├── .env.example                  # Safe template for required environment variables
-├── .gitignore                    # Excludes node_modules/ and .env
-├── package.json
+Mongoose/
+├── mongoose-schema-day-2/          # Backend Express + Mongoose API (Day 2 upgraded for Day 3)
+│   ├── src/
+│   │   ├── config/
+│   │   │   └── db.js               # MongoDB connection setup
+│   │   ├── controllers/
+│   │   │   ├── auth.controller.js  # signup, login, logout, getMe handlers
+│   │   │   └── user.controller.js  # Protected Day 2 CRUD + search handlers
+│   │   ├── middleware/
+│   │   │   ├── auth.js             # Reusable JWT verification middleware (protect)
+│   │   │   └── errorHandler.js     # Centralized error handler (Validation, 11000, Cast, JWT)
+│   │   ├── models/
+│   │   │   └── User.js             # User schema, fullName virtual, bcrypt pre-save hook
+│   │   ├── routes/
+│   │   │   ├── auth.routes.js      # /api/auth/* routes
+│   │   │   └── user.routes.js      # Protected /api/users/* routes
+│   │   ├── tests/
+│   │   │   └── auth.test.js        # 14 Jest + Supertest automated tests
+│   │   ├── utils/
+│   │   │   └── token.js            # JWT sign/verify & HTTP-only cookie helpers
+│   │   ├── app.js                  # Express app, CORS, cookie-parser, routes
+│   │   └── server.js               # Loads env, connects MongoDB, starts server
+│   ├── .env.example
+│   ├── .gitignore
+│   └── package.json
+├── frontend/                       # React + Vite + Tailwind CSS Dashboard
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── ConfirmDialog.jsx   # Delete confirmation dialog
+│   │   │   ├── Layout.jsx          # Sidebar, header, mobile drawer, session badge
+│   │   │   ├── Toast.jsx           # Toast notification provider
+│   │   │   └── UserModal.jsx       # Create / Edit user modal with validation
+│   │   ├── context/
+│   │   │   └── AuthContext.jsx     # Global auth state & session restoration
+│   │   ├── pages/
+│   │   │   ├── Dashboard.jsx       # Stats cards & recent users overview
+│   │   │   ├── Login.jsx           # Screen 1 – Login
+│   │   │   ├── Profile.jsx         # Screen 5 – User Profile
+│   │   │   ├── Signup.jsx          # Screen 2 – Signup with password toggles
+│   │   │   ├── Unauthorized.jsx    # Screen 6 – Access Denied (401)
+│   │   │   └── Users.jsx           # Screen 4 – User Management CRUD table
+│   │   ├── routes/
+│   │   │   └── ProtectedRoute.jsx  # Route guard redirecting guests to /login
+│   │   ├── services/
+│   │   │   └── api.js              # Axios instance with withCredentials & interceptors
+│   │   ├── tests/
+│   │   │   ├── auth.test.jsx       # 6 Vitest + Testing Library automated tests
+│   │   │   └── setup.js
+│   │   ├── App.jsx
+│   │   ├── index.css
+│   │   └── main.jsx
+│   ├── .env.example
+│   ├── .gitignore
+│   ├── index.html
+│   ├── package.json
+│   └── vite.config.js
+├── submission/
+│   ├── screenshots/                # Genuine screenshots of running application & tests
+│   └── Day-3-Project-Report.pdf    # Final Day 3 project report
 └── README.md
 ```
 
 ---
 
-## Installation Instructions
+## 5. Installation Instructions
 
-1. **Clone the repository** (or navigate into the project directory):
-   ```bash
-   cd mongoose-schema-day-2
-   ```
+Prerequisites: **Node.js v18+**, **npm**, and a running **MongoDB** instance (local MongoDB Community Server or MongoDB Atlas).
 
-2. **Install dependencies:**
-   ```bash
-   npm install
-   ```
-
-3. **Create your `.env` file** from `.env.example`:
-   ```bash
-   cp .env.example .env
-   ```
-   *(On Windows PowerShell: `Copy-Item .env.example .env`)*
-
-4. **Update `.env`** with your local MongoDB or MongoDB Atlas connection string.
+Clone or open the project directory:
+```bash
+cd Mongoose
+```
 
 ---
 
-## Environment Variables
+## 6. Environment Variable Configuration
 
+### Backend (`mongoose-schema-day-2/.env`)
+Copy the example file:
+```powershell
+Copy-Item mongoose-schema-day-2\.env.example mongoose-schema-day-2\.env
+```
+
+Variables:
 | Variable | Description | Example |
 | :--- | :--- | :--- |
-| `PORT` | Port the Express server listens on | `5000` |
+| `PORT` | Express HTTP server port | `5000` |
 | `MONGO_URI` | MongoDB connection string | `mongodb://127.0.0.1:27017/mongoose_user_db` |
+| `JWT_SECRET` | Strong secret used to sign/verify JWTs | *(generate a 48-byte random hex string)* |
+| `JWT_EXPIRES_IN` | Token & cookie expiration | `1d` |
+| `CLIENT_URL` | Allowed frontend origin(s) for CORS | `http://localhost:5173` |
+| `NODE_ENV` | `development` or `production` (`Secure` cookie flag) | `development` |
 
-> **Security note:** Never commit `.env` to GitHub. It is already listed in `.gitignore`.
-
----
-
-## How to Run the Server
-
-Make sure MongoDB is running (locally or via MongoDB Atlas), then run:
-
-- **Development mode (with auto-restart via `nodemon`):**
-  ```bash
-  npm run dev
-  ```
-- **Production / standard mode:**
-  ```bash
-  npm start
-  ```
-
-Expected console output:
-```text
-MongoDB connected: 127.0.0.1
-Server is running on http://localhost:5000
+Generate a secure secret:
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 ```
 
-Health-check endpoint:
-- `GET http://localhost:5000/` → returns `{ "success": true, "message": "Mongoose User Management API is running" }`.
-
----
-
-## Schema Design Explanation
-
-The `User` schema (`src/models/User.js`) enforces a consistent document structure in the `users` collection:
-
-| Field | Type | Options & Rules |
-| :--- | :--- | :--- |
-| `firstName` | `String` | `required`, `trim: true` |
-| `lastName` | `String` | `required`, `trim: true` |
-| `email` | `String` | `required`, `unique: true`, `lowercase: true`, `trim: true`, regex `match` |
-| `age` | `Number` | `required`, `min: 18`, `max: 100` |
-| `isActive` | `Boolean` | `default: true` |
-| `createdAt` | `Date` | Automatically managed via `timestamps: true` |
-| `updatedAt` | `Date` | Automatically managed via `timestamps: true` |
-
-Schema-level options enabled:
-- `timestamps: true` – Automatically creates and updates `createdAt` and `updatedAt`.
-- `toJSON: { virtuals: true }` – Includes virtual properties when serializing to JSON (e.g., `res.json()`).
-- `toObject: { virtuals: true }` – Includes virtual properties when calling `.toObject()`.
-
----
-
-## Validation Explanation
-
-Built-in Mongoose validators check incoming data before saving or updating:
-
-- **Empty `firstName` / `lastName`**: `trim: true` runs first, converting whitespace-only strings (`"   "`) into `""`, which then triggers `required` (`"First name is required"` / `"Last name is required"`).
-- **Missing `email`**: Caught by `required` (`"Email is required"`).
-- **Invalid `email` format**: Checked by `match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Please provide a valid email address"]`.
-- **Age below `18` / above `100`**: Checked by `min` (`"Age must be at least 18"`) and `max` (`"Age cannot exceed 100"`).
-- **Invalid data types** (e.g., `age: "twenty"`): Caught by Mongoose casting and converted into clean messages (`"age must be a valid Number"`).
-- **Duplicate `email`**: Enforced by MongoDB's unique index (`unique: true`), triggering error code `11000`, which is returned as `409 Conflict`.
-- **Updates**: `User.findByIdAndUpdate()` uses `runValidators: true` so validation runs on `PUT` requests too, and `returnDocument: "after"` (the Mongoose 9 replacement for `new: true`) to return the updated document.
-
----
-
-## Virtual Property Explanation
-
-The schema defines a virtual property called **`fullName`**:
-
-```javascript
-userSchema.virtual("fullName").get(function () {
-  return `${this.firstName} ${this.lastName}`;
-});
+### Frontend (`frontend/.env`)
+Optional — Vite proxies `/api` to `http://localhost:5000` in development by default:
+```env
+VITE_API_URL=http://localhost:5000/api
 ```
 
-- **Not stored in MongoDB:** Only `firstName` and `lastName` are saved in the `users` collection. `fullName` is computed dynamically whenever a document is accessed or serialized.
-- **Regular `function ()` getter:** Uses a standard function (not an arrow function) so `this` refers to the current user document.
-- **Why it's useful:** Prevents duplicate data from falling out of sync if `firstName` or `lastName` is updated.
-- **Example:** `firstName = "Aman"`, `lastName = "Vishwakarma"` → `fullName = "Aman Vishwakarma"`.
+> **Security note:** Never commit `.env` files to version control. Both `.gitignore` files exclude `.env`.
 
 ---
 
-## Error Handling
+## 7. Backend Setup
 
-All controllers forward errors via `next(error)` to the centralized 4-argument middleware in `src/middleware/errorHandler.js` (registered **after** all routes in `src/app.js`).
-
-| Error Scenario | HTTP Status | Response Format |
-| :--- | :--- | :--- |
-| Mongoose `ValidationError` | `400 Bad Request` | `{ "success": false, "message": "Validation failed", "errors": { "<field>": "<message>" } }` |
-| Duplicate key (`err.code === 11000`) | `409 Conflict` | `{ "success": false, "message": "Duplicate value: email already exists" }` |
-| Invalid ObjectId (`CastError` on `_id`) | `400 Bad Request` | `{ "success": false, "message": "Invalid user ID format" }` |
-| Invalid type on update (`CastError`) | `400 Bad Request` | `{ "success": false, "message": "Invalid value for <field>: expected a valid <type>" }` |
-| Resource not found | `404 Not Found` | `{ "success": false, "message": "User not found" }` |
-| Unexpected error | `500 Internal Server Error` | `{ "success": false, "message": "Internal server error" }` |
-
-No stack traces or raw MongoDB error objects are returned to API consumers.
+```bash
+cd mongoose-schema-day-2
+npm install
+npm run dev     # or: npm start
+```
+The API runs at `http://localhost:5000`. Health check: `GET http://localhost:5000/`.
 
 ---
 
-## API Endpoints
+## 8. Frontend Setup
 
-Base URL: `http://localhost:5000`
+In a second terminal:
+```bash
+cd frontend
+npm install
+npm run dev
+```
+The React dashboard runs at `http://localhost:5173`.
 
-| Method | Endpoint | Description | Success Status |
+Build for production:
+```bash
+npm run build
+```
+
+---
+
+## 9. API Endpoints
+
+### Authentication Endpoints (`/api/auth`)
+| Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/` | Health check | `200 OK` |
-| `POST` | `/api/users` | Create a new user | `201 Created` |
-| `GET` | `/api/users` | Get all users (newest first) | `200 OK` |
-| `GET` | `/api/users/:id` | Get a single user by ID | `200 OK` |
-| `PUT` | `/api/users/:id` | Update a user by ID | `200 OK` |
-| `DELETE` | `/api/users/:id` | Delete a user by ID | `200 OK` |
+| `POST` | `/api/auth/signup` | Public | Register user, hash password with `bcrypt`, set HTTP-only JWT cookie |
+| `POST` | `/api/auth/login` | Public | Verify credentials, issue HTTP-only JWT cookie |
+| `POST` | `/api/auth/logout` | Public | Clear the HTTP-only authentication cookie |
+| `GET` | `/api/auth/me` | Protected | Return currently authenticated user profile (no password) |
+
+### User Management Endpoints (`/api/users`) — Protected by `protect` Middleware
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/users` | Protected | List all users (supports `?search=` by name or email) |
+| `GET` | `/api/users/:id` | Protected | Get single user by MongoDB ObjectId |
+| `POST` | `/api/users` | Protected | Create a new user (validates `firstName`, `lastName`, `email`, `age` 18–100) |
+| `PUT` | `/api/users/:id` | Protected | Update user fields with `runValidators: true` |
+| `DELETE` | `/api/users/:id` | Protected | Delete a user by ObjectId |
 
 ---
 
-## Example Requests and Responses
+## 10. Authentication Flow
 
-### 1. Create User — `POST /api/users`
+1. User submits **Signup** or **Login** form (`withCredentials: true`).
+2. Express validates input, hashes/verifies password with `bcrypt`, signs a JWT with `JWT_SECRET`, and sets an **HTTP-only cookie** (`token`).
+3. On subsequent API calls, the browser automatically includes the cookie (or clients can send `Authorization: Bearer <token>`).
+4. `protect` middleware verifies signature & expiration, loads the user (excluding `password`), and attaches `req.userId` and `req.user`. Missing, tampered, or expired tokens return **HTTP 401**.
+5. On page refresh, `AuthContext` calls `GET /api/auth/me` to restore the active session in memory.
+6. On **Logout**, `POST /api/auth/logout` expires the cookie and React clears `user` state and redirects to `/login`.
 
-**Request Body:**
-```json
-{
-  "firstName": "  Aman  ",
-  "lastName": "  Vishwakarma  ",
-  "email": "AMAN@Example.COM",
-  "age": 22
-}
+---
+
+## 11. How to Run Automated Tests
+
+**Backend (Jest + Supertest — 14 tests):**
+```bash
+cd mongoose-schema-day-2
+npm test
 ```
 
-**Success Response (`201 Created`):**
-```json
-{
-  "success": true,
-  "message": "User created successfully",
-  "data": {
-    "firstName": "Aman",
-    "lastName": "Vishwakarma",
-    "email": "aman@example.com",
-    "age": 22,
-    "isActive": true,
-    "_id": "67693a1f8b2c4d001f9a1234",
-    "createdAt": "2026-12-23T10:15:00.000Z",
-    "updatedAt": "2026-12-23T10:15:00.000Z",
-    "__v": 0,
-    "fullName": "Aman Vishwakarma",
-    "id": "67693a1f8b2c4d001f9a1234"
-  }
-}
-```
-
-**Validation Error Response (`400 Bad Request`):**
-```json
-{
-  "success": false,
-  "message": "Validation failed",
-  "errors": {
-    "firstName": "First name is required",
-    "email": "Please provide a valid email address",
-    "age": "Age must be at least 18"
-  }
-}
-```
-
-**Duplicate Email Response (`409 Conflict`):**
-```json
-{
-  "success": false,
-  "message": "Duplicate value: email already exists"
-}
-```
-
-### 2. Get All Users — `GET /api/users`
-
-**Success Response (`200 OK`):**
-```json
-{
-  "success": true,
-  "count": 1,
-  "data": [
-    {
-      "_id": "67693a1f8b2c4d001f9a1234",
-      "firstName": "Aman",
-      "lastName": "Vishwakarma",
-      "email": "aman@example.com",
-      "age": 22,
-      "isActive": true,
-      "createdAt": "2026-12-23T10:15:00.000Z",
-      "updatedAt": "2026-12-23T10:15:00.000Z",
-      "__v": 0,
-      "fullName": "Aman Vishwakarma",
-      "id": "67693a1f8b2c4d001f9a1234"
-    }
-  ]
-}
-```
-
-### 3. Get Single User — `GET /api/users/:id`
-
-**Success Response (`200 OK`):**
-```json
-{
-  "success": true,
-  "data": {
-    "_id": "67693a1f8b2c4d001f9a1234",
-    "firstName": "Aman",
-    "lastName": "Vishwakarma",
-    "email": "aman@example.com",
-    "age": 22,
-    "isActive": true,
-    "createdAt": "2026-12-23T10:15:00.000Z",
-    "updatedAt": "2026-12-23T10:15:00.000Z",
-    "__v": 0,
-    "fullName": "Aman Vishwakarma",
-    "id": "67693a1f8b2c4d001f9a1234"
-  }
-}
-```
-
-**Invalid ID Format (`400 Bad Request`):**
-```json
-{
-  "success": false,
-  "message": "Invalid user ID format"
-}
-```
-
-**Not Found (`404 Not Found`):**
-```json
-{
-  "success": false,
-  "message": "User not found"
-}
-```
-
-### 4. Update User — `PUT /api/users/:id`
-
-**Request Body:**
-```json
-{
-  "lastName": "Sharma",
-  "age": 25
-}
-```
-
-**Success Response (`200 OK`):**
-```json
-{
-  "success": true,
-  "message": "User updated successfully",
-  "data": {
-    "_id": "67693a1f8b2c4d001f9a1234",
-    "firstName": "Aman",
-    "lastName": "Sharma",
-    "email": "aman@example.com",
-    "age": 25,
-    "isActive": true,
-    "createdAt": "2026-12-23T10:15:00.000Z",
-    "updatedAt": "2026-12-23T10:20:00.000Z",
-    "__v": 0,
-    "fullName": "Aman Sharma",
-    "id": "67693a1f8b2c4d001f9a1234"
-  }
-}
-```
-
-### 5. Delete User — `DELETE /api/users/:id`
-
-**Success Response (`200 OK`):**
-```json
-{
-  "success": true,
-  "message": "User deleted successfully",
-  "data": {
-    "_id": "67693a1f8b2c4d001f9a1234",
-    "firstName": "Aman",
-    "lastName": "Sharma",
-    "email": "aman@example.com",
-    "age": 25,
-    "isActive": true,
-    "createdAt": "2026-12-23T10:15:00.000Z",
-    "updatedAt": "2026-12-23T10:20:00.000Z",
-    "__v": 0,
-    "fullName": "Aman Sharma",
-    "id": "67693a1f8b2c4d001f9a1234"
-  }
-}
+**Frontend (Vitest + React Testing Library — 6 tests):**
+```bash
+cd frontend
+npm test
 ```
 
 ---
 
-## Testing Checklist (Postman)
+## 12. Screenshots & Project Report
 
-1. `GET /` → `200 OK` health check.
-2. `POST /api/users` with valid data (spaces in names, uppercase email) → `201 Created`; verify trimmed names, lowercased email, `isActive: true`, `createdAt`/`updatedAt`, and `fullName`.
-3. `POST /api/users` with duplicate email → `409 Conflict`.
-4. `POST /api/users` with empty `firstName`, empty `lastName`, missing `email`, invalid `email`, `age: 15`, `age: 120`, and `age: "twenty"` → `400 Bad Request` with field-specific messages.
-5. `GET /api/users` → `200 OK` with `count` and array of users including `fullName`.
-6. `GET /api/users/:id` with valid ID → `200 OK`.
-7. `GET /api/users/000000000000000000000000` → `404 Not Found`.
-8. `GET /api/users/12345` → `400 Bad Request` (`Invalid user ID format`).
-9. `PUT /api/users/:id` with valid update → `200 OK`; verify updated `fullName` and newer `updatedAt`.
-10. `PUT /api/users/:id` with `age: 12` or `age: "twenty"` → `400 Bad Request`.
-11. `DELETE /api/users/:id` → `200 OK`; repeat same request → `404 Not Found`.
-12. Inspect the `users` collection in MongoDB Compass or `mongosh` → confirm **`fullName` is NOT stored** as a field in the database document.
+Screenshots of the live application (Login, Signup, Dashboard, User Management, User Profile, Invalid Login Validation, Successful Authentication, Unauthorized HTTP 401 Response, and Automated Test Results) and the full PDF report (`Day-3-Project-Report.pdf`) are maintained locally inside `submission/` and excluded from GitHub via `.gitignore`.
+
+| Deliverable | Description |
+| :--- | :--- |
+| `submission/screenshots/01-login.png` | Login page (Screen 1) |
+| `submission/screenshots/02-signup.png` | Signup page with password toggles (Screen 2) |
+| `submission/screenshots/03-dashboard.png` | Dashboard overview after browser refresh (Screen 3) |
+| `submission/screenshots/04-users.png` | User Management CRUD table (Screen 4) |
+| `submission/screenshots/05-profile.png` | User Profile screen (Screen 5) |
+| `submission/screenshots/06-invalid-login.png` | Invalid login HTTP 401 validation alert |
+| `submission/screenshots/07-auth-success.png` | Successful login redirect & toast confirmation |
+| `submission/screenshots/08-unauthorized-api.png` | Live HTTP 401 responses & Unauthorized screen (Screen 6) |
+| `submission/screenshots/09-test-results.png` | Jest (14/14) & Vitest (6/6) terminal output |
+| `submission/Day-3-Project-Report.pdf` | Complete 11-page technical report |
