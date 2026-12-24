@@ -10,6 +10,12 @@ import Users from "./pages/Users";
 import UserDetails from "./pages/UserDetails";
 import Profile from "./pages/Profile";
 import Unauthorized from "./pages/Unauthorized";
+import CrmDashboard from "./pages/crm/CrmDashboard";
+import Customers from "./pages/crm/Customers";
+import CustomerDetails from "./pages/crm/CustomerDetails";
+import Companies from "./pages/crm/Companies";
+import Deals from "./pages/crm/Deals";
+import Activities from "./pages/crm/Activities";
 
 function HomeRedirect() {
     const { isAuthenticated, loading } = useAuth();
@@ -25,6 +31,54 @@ export function AppRoutes() {
             <Route path="/signup" element={<Signup />} />
             <Route path="/unauthorized" element={<Unauthorized />} />
 
+            <Route
+                path="/crm"
+                element={
+                    <ProtectedRoute>
+                        <CrmDashboard />
+                    </ProtectedRoute>
+                }
+            />
+            <Route
+                path="/customers"
+                element={
+                    <ProtectedRoute>
+                        <Customers />
+                    </ProtectedRoute>
+                }
+            />
+            <Route
+                path="/customers/:id"
+                element={
+                    <ProtectedRoute>
+                        <CustomerDetails />
+                    </ProtectedRoute>
+                }
+            />
+            <Route
+                path="/companies"
+                element={
+                    <ProtectedRoute>
+                        <Companies />
+                    </ProtectedRoute>
+                }
+            />
+            <Route
+                path="/deals"
+                element={
+                    <ProtectedRoute>
+                        <Deals />
+                    </ProtectedRoute>
+                }
+            />
+            <Route
+                path="/activities"
+                element={
+                    <ProtectedRoute>
+                        <Activities />
+                    </ProtectedRoute>
+                }
+            />
             <Route
                 path="/dashboard"
                 element={

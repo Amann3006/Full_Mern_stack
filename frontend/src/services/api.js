@@ -82,4 +82,40 @@ export const userApi = {
     remove: (id) => api.delete(`/users/${id}`),
 };
 
+export const crmApi = {
+    getStats: (signal) => api.get("/crm/stats", { signal }),
+};
+
+export const companyApi = {
+    getAll: (params = {}, signal) => api.get("/companies", { params, signal }),
+    getById: (id, signal) => api.get(`/companies/${id}`, { signal }),
+    create: (payload) => api.post("/companies", payload),
+    update: (id, payload) => api.put(`/companies/${id}`, payload),
+    remove: (id) => api.delete(`/companies/${id}`),
+};
+
+export const customerApi = {
+    getAll: (params = {}, signal) => api.get("/customers", { params, signal }),
+    getById: (id, signal) => api.get(`/customers/${id}`, { signal }),
+    create: (payload) => api.post("/customers", payload),
+    update: (id, payload) => api.put(`/customers/${id}`, payload),
+    patch: (id, payload) => api.patch(`/customers/${id}`, payload),
+    remove: (id) => api.delete(`/customers/${id}`),
+};
+
+export const dealApi = {
+    getAll: (params = {}, signal) => api.get("/deals", { params, signal }),
+    create: (payload) => api.post("/deals", payload),
+    update: (id, payload) => api.put(`/deals/${id}`, payload),
+    patch: (id, payload) => api.patch(`/deals/${id}`, payload),
+    remove: (id) => api.delete(`/deals/${id}`),
+};
+
+export const activityApi = {
+    getAll: (params = {}, signal) => api.get("/activities", { params, signal }),
+    create: (payload) => api.post("/activities", payload),
+    update: (id, payload) => api.put(`/activities/${id}`, payload),
+    remove: (id) => api.delete(`/activities/${id}`),
+};
+
 export default api;

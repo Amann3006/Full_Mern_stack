@@ -8,12 +8,25 @@ import {
     ShieldCheck,
     Menu,
     X,
+    Building2,
+    Contact,
+    Briefcase,
+    Activity,
+    BarChart3,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useUsers } from "../hooks/useUsers";
 import { useToast } from "./Toast";
 
-const navItems = [
+const crmNavItems = [
+    { to: "/crm", label: "CRM Overview", icon: BarChart3 },
+    { to: "/customers", label: "Customers", icon: Contact },
+    { to: "/companies", label: "Companies", icon: Building2 },
+    { to: "/deals", label: "Deals", icon: Briefcase },
+    { to: "/activities", label: "Activities", icon: Activity },
+];
+
+const workspaceNavItems = [
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { to: "/users", label: "User Management", icon: Users },
     { to: "/profile", label: "My Profile", icon: UserCircle2 },
@@ -74,27 +87,52 @@ export default function Layout({ title, subtitle, actions, children }) {
                 </button>
             </div>
 
-            <nav aria-label="Main navigation" className="flex-1 space-y-1 px-3 py-4">
-                <p className="px-3 pb-2 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+            <nav aria-label="Main navigation" className="flex-1 overflow-y-auto px-3 py-4">
+                <p className="px-3 pb-1.5 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+                    CRM
+                </p>
+                <div className="space-y-1">
+                    {crmNavItems.map(({ to, label, icon: Icon }) => (
+                        <NavLink
+                            key={to}
+                            to={to}
+                            onClick={() => setMobileOpen(false)}
+                            className={({ isActive }) =>
+                                `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                                    isActive
+                                        ? "bg-indigo-50 text-indigo-700"
+                                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                                }`
+                            }
+                        >
+                            <Icon className="h-4 w-4 shrink-0" />
+                            <span>{label}</span>
+                        </NavLink>
+                    ))}
+                </div>
+
+                <p className="mt-5 px-3 pb-1.5 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
                     Workspace
                 </p>
-                {navItems.map(({ to, label, icon: Icon }) => (
-                    <NavLink
-                        key={to}
-                        to={to}
-                        onClick={() => setMobileOpen(false)}
-                        className={({ isActive }) =>
-                            `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-                                isActive
-                                    ? "bg-indigo-50 text-indigo-700"
-                                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                            }`
-                        }
-                    >
-                        <Icon className="h-4 w-4 shrink-0" />
-                        <span>{label}</span>
-                    </NavLink>
-                ))}
+                <div className="space-y-1">
+                    {workspaceNavItems.map(({ to, label, icon: Icon }) => (
+                        <NavLink
+                            key={to}
+                            to={to}
+                            onClick={() => setMobileOpen(false)}
+                            className={({ isActive }) =>
+                                `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                                    isActive
+                                        ? "bg-indigo-50 text-indigo-700"
+                                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                                }`
+                            }
+                        >
+                            <Icon className="h-4 w-4 shrink-0" />
+                            <span>{label}</span>
+                        </NavLink>
+                    ))}
+                </div>
             </nav>
 
             <div className="border-t border-slate-200 p-3">

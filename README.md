@@ -1,224 +1,205 @@
-# UserHub — Context State, Hook Sync & JWT Auth Dashboard
+# UserHub — Interactive Full-Stack REST CRM
 
-**Level 3 – Complete Full-Stack Integration (React + Express + MongoDB + JWT)**
+**Level 4 – Complete Full-Stack CRM Integration (React + Express + MongoDB + JWT)**
 
-A secure, modular full-stack web application featuring centralized **React Context state management** (`AuthContext` + `UserContext`), reusable **custom hooks** (`useUsers`, `useUserDetails`, `useDebounce`), a centralized **Axios API layer** with `AbortController` cleanup, **loading/success/error states** across every screen, **JWT authentication & middleware guards**, and **36 automated tests** across frontend and backend.
+A complete, responsive SaaS CRM and User Management platform connecting React state, custom hooks, centralized Axios services, JWT authentication, Express 5 REST APIs, and relational Mongoose schemas (`Company`, `Customer`, `Deal`, `Activity`, `User`).
 
 ---
 
 ## 1. Project Overview
 
-UserHub connects a modern React 19 + Tailwind CSS dashboard to an Express 5 + MongoDB/Mongoose backend using clean, synchronized state management and dual-layer validation:
-
-- **Context State & Hook Sync:** `UserContext` shares synchronized user records, live dashboard statistics (`GET /api/users/stats`), loading/error states, and CRUD mutations (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`) across Dashboard, User Management, and User Details without stale UI or redundant API calls.
-- **JWT Authentication & Security:** Salted `bcrypt` password hashing, HTTP-only JWT cookie sessions, reusable Express `protect` middleware (cookie + `Authorization: Bearer` header), credentialed CORS, and `ProtectedRoute` guards.
+UserHub builds progressively from foundational REST APIs and Mongoose schemas (Days 1–2) through JWT authentication, HTTP-only cookies, React Context state sync, and custom hooks (Day 3) into a full interactive CRM platform (Day 4). All previous functionality—user authentication, profile, user management CRUD, and automated tests—remains intact and protected.
 
 ---
 
 ## 2. Features
 
-- **Synchronized Global State (`UserContext` + `AuthContext`)** — Creating, editing, toggling status (`PATCH`), or deleting a user updates all active views immediately.
-- **Custom React Hooks** — `useUsers`, `useUserDetails` (single-record fetch with `AbortController` cleanup), and `useDebounce` (prevents excessive search requests).
-- **Centralized Axios Service (`src/services/api.js`)** — Reusable instance configured via `VITE_API_URL` (with Vite `/api` dev proxy fallback), `withCredentials: true`, request timeout, standardized error normalization, and cancellation detection.
-- **Three-State UX Everywhere** — Every API-driven screen handles **Loading** (skeleton/spinner + disabled duplicate submits), **Success** (data + toast notifications), and **Error** (field-level errors, network/server alerts, and Retry buttons).
-- **Complete Screens** — Login, Signup (with password toggles), Dashboard (live stats + recent users), User Management (search + status/role filters + Add/Edit modal + delete confirmation), User Details (`/users/:id` with 404 handling and status toggle), Profile, and Unauthorized (401).
-- **Dual-Layer Validation** — Required fields, email format, age range (18–100), password strength/confirmation, and duplicate email (`409`) enforced on both React forms and Express/Mongoose.
+- **CRM Overview (`/crm`):** Live MongoDB-aggregated KPIs (Total Customers, Total Companies, Active Deals, Total & Won Deal Value), recent deals, and recent activities.
+- **Customer Management (`/customers` & `/customers/:id`):** Dynamic table with backend **search, status filtering, sorting, and pagination**, linked Company dropdown, Add/Edit modal, delete confirmation with cascading cleanup, and a rich detail timeline showing associated Company, Deals, and Activities.
+- **Company Management (`/companies`):** Organization cards displaying industry, website, address, and **associated customers** via Mongoose virtual populate.
+- **Deal Management (`/deals`):** Sales pipeline table linked to customers, deal values formatted as USD, inline `PATCH` stage updates (`new → qualified → proposal → negotiation → won/lost`), status filter, search, and pagination.
+- **Activity Management (`/activities`):** Log calls, emails, meetings, notes, and tasks connected to customers with type filtering, search, pagination, edit, and delete.
+- **Preserved Workspace & Security:** JWT login/signup/logout with HTTP-only cookies, reusable `protect` middleware, `AuthContext`, `UserContext`, `Dashboard`, `Users`, `UserDetails`, `Profile`, and `Unauthorized` screens.
 
 ---
 
 ## 3. Technology Stack
 
-| Layer | Technologies |
+| Layer | Stack |
 | :--- | :--- |
-| **Frontend** | React 19, Vite 6, JavaScript, React Hooks (`useState`, `useEffect`, `useContext`, `useCallback`, `useMemo`), React Router v7, Axios, Tailwind CSS v4, Lucide Icons |
-| **Backend** | Node.js, Express 5, MongoDB 7, Mongoose 9, JWT (`jsonwebtoken`), `bcrypt`, `cookie-parser`, `cors`, `dotenv` |
-| **Testing** | Jest + Supertest (22 backend tests), Vitest + React Testing Library + jsdom (14 frontend tests) |
+| **Frontend** | React 19, Vite 6, JavaScript, React Hooks, React Context API, React Router v7, Axios, Tailwind CSS v4, Lucide Icons |
+| **Backend** | Node.js, Express 5, MongoDB 7, Mongoose 9, `jsonwebtoken`, `bcrypt`, `cookie-parser`, `cors`, `dotenv` |
+| **Testing** | Jest + Supertest (Backend), Vitest + React Testing Library + jsdom (Frontend) |
 
 ---
 
-## 4. Project Structure
+## 4. Architecture Overview
 
 ```text
 Mongoose/
-├── mongoose-schema-day-2/          # Express 5 + Mongoose 9 API
-│   ├── src/
-│   │   ├── config/db.js            # MongoDB connection
-│   │   ├── controllers/
-│   │   │   ├── auth.controller.js  # signup, login, logout, getMe
-│   │   │   └── user.controller.js  # stats, search/filter CRUD handlers
-│   │   ├── middleware/
-│   │   │   ├── auth.js             # Reusable JWT guard middleware (protect)
-│   │   │   └── errorHandler.js     # Centralized error handler (400/401/409/500)
-│   │   ├── models/User.js          # Schema, fullName virtual, bcrypt hook
-│   │   ├── routes/
-│   │   │   ├── auth.routes.js      # /api/auth/*
-│   │   │   └── user.routes.js      # Protected /api/users/* (incl. /stats & PATCH)
-│   │   ├── tests/
-│   │   │   ├── auth.test.js        # 14 JWT authentication & middleware tests
-│   │   │   └── users.test.js       # 8 CRUD, stats, filter, 404 & 500 tests
-│   │   ├── utils/token.js          # JWT sign/verify & HTTP-only cookie helpers
-│   │   ├── app.js
-│   │   └── server.js
-│   ├── .env.example
-│   └── package.json
-├── frontend/                       # React 19 + Vite + Tailwind CSS Dashboard
-│   ├── src/
-│   │   ├── components/
-│   │   │   ├── ConfirmDialog.jsx   # Accessible delete confirmation dialog
-│   │   │   ├── Layout.jsx          # Responsive sidebar, header & logout
-│   │   │   ├── Toast.jsx           # Toast notification context/provider
-│   │   │   └── UserModal.jsx       # Controlled Add/Edit user modal
-│   │   ├── context/
-│   │   │   ├── AuthContext.jsx     # Global auth state & session restoration
-│   │   │   └── UserContext.jsx     # Synchronized user list, stats & CRUD actions
-│   │   ├── hooks/
-│   │   │   ├── useDebounce.js      # Debounced search value hook
-│   │   │   ├── useUserDetails.js   # Single-user fetch with AbortController
-│   │   │   └── useUsers.js         # Clean consumer hook for UserContext
-│   │   ├── pages/
-│   │   │   ├── Dashboard.jsx       # Dynamic stats & recent users
-│   │   │   ├── Login.jsx
-│   │   │   ├── Profile.jsx
-│   │   │   ├── Signup.jsx
-│   │   │   ├── Unauthorized.jsx
-│   │   │   ├── UserDetails.jsx     # /users/:id with PATCH toggle & 404 state
-│   │   │   └── Users.jsx           # Search, status/role filters & CRUD table
-│   │   ├── routes/ProtectedRoute.jsx
-│   │   ├── services/api.js         # Centralized Axios instance & userApi methods
-│   │   ├── tests/
-│   │   │   ├── auth.test.jsx       # 6 auth & route protection tests
-│   │   │   ├── sync.test.jsx       # 8 Context, hooks, CRUD & error tests
-│   │   │   └── setup.js
-│   │   ├── App.jsx
-│   │   ├── index.css
-│   │   └── main.jsx
-│   ├── .env.example
-│   ├── vite.config.js              # Includes /api proxy to localhost:5000
-│   └── package.json
-└── README.md
+├── mongoose-schema-day-2/          # Express 5 + Mongoose 9 REST Backend
+│   └── src/
+│       ├── config/db.js
+│       ├── models/                 # User, Company, Customer, Deal, Activity
+│       ├── controllers/            # auth, user, crmStats, company, customer, deal, activity
+│       ├── routes/                 # /api/auth, /api/users, /api/crm, /api/companies, /api/customers, /api/deals, /api/activities
+│       ├── middleware/             # auth.js (protect), errorHandler.js
+│       ├── utils/                  # token.js, queryHelper.js (pagination, sort, regex escape)
+│       └── tests/                  # auth.test.js, users.test.js, crm.test.js
+└── frontend/                       # React 19 + Vite + Tailwind CSS Dashboard
+    └── src/
+        ├── components/             # Layout, Pagination, Toast, ConfirmDialog, UserModal, crm/* Modals
+        ├── context/                # AuthContext, UserContext
+        ├── hooks/                  # useDebounce, useUsers, useUserDetails
+        ├── pages/                  # Login, Signup, Dashboard, Users, UserDetails, Profile, Unauthorized
+        │   └── crm/                # CrmDashboard, Customers, CustomerDetails, Companies, Deals, Activities
+        ├── routes/ProtectedRoute.jsx
+        ├── services/api.js         # Single centralized Axios instance + entity API helpers
+        └── tests/                  # auth.test.jsx, sync.test.jsx, crm.test.jsx
 ```
 
 ---
 
-## 5. Installation Instructions
+## 5. Database Schema Design
 
-Prerequisites: **Node.js v18+**, **npm**, and a running **MongoDB** instance.
-
-```bash
-cd Mongoose
-```
-
----
-
-## 6. Backend Setup
-
-```bash
-cd mongoose-schema-day-2
-npm install
-Copy-Item .env.example .env    # Configure MONGO_URI and JWT_SECRET
-npm run dev                    # Starts Express API on http://localhost:5000
-```
-
----
-
-## 7. Frontend Setup
-
-```bash
-cd frontend
-npm install
-npm run dev                    # Starts React app on http://localhost:5173
-```
-
----
-
-## 8. Environment Variables
-
-### Backend (`mongoose-schema-day-2/.env`)
-| Variable | Description | Example |
+| Model | Key Fields | Indexes & Virtuals |
 | :--- | :--- | :--- |
-| `PORT` | Express server port | `5000` |
-| `MONGO_URI` | MongoDB connection string | `mongodb://127.0.0.1:27017/mongoose_user_db` |
-| `JWT_SECRET` | Secret for signing/verifying JWTs | *(generate 48-byte random hex)* |
-| `JWT_EXPIRES_IN` | Token & cookie lifetime | `1d` |
-| `CLIENT_URL` | Allowed CORS frontend origin(s) | `http://localhost:5173` |
-| `NODE_ENV` | Controls `Secure` / `SameSite` cookie flags | `development` |
+| **Company** | `name` (unique), `industry`, `website`, `address` | Virtual `customers` (`ref: "Customer"`, `foreignField: "company"`) |
+| **Customer** | `customerId` (`CUST-XXXXXX`, unique), `fullName`, `email` (unique), `phone`, `company` (`ObjectId`), `status` (`lead \| prospect \| active \| inactive`) | `{ status: 1, createdAt: -1 }`, text index on `fullName`/`email` |
+| **Deal** | `title`, `value` (`>= 0`), `customer` (`ObjectId`, required), `status` (`new \| qualified \| proposal \| negotiation \| won \| lost`), `expectedCloseDate` | `{ status: 1, expectedCloseDate: 1 }`, `{ customer: 1 }` |
+| **Activity** | `title`, `type` (`call \| email \| meeting \| note \| task`), `description`, `customer` (`ObjectId`, required), `activityDate` | `{ customer: 1, activityDate: -1 }`, `{ type: 1 }` |
+| **User** | `firstName`, `lastName`, `email` (unique), `password` (`select: false`, bcrypt hashed), `age`, `role`, `isActive` | Virtual `fullName`, async `pre("save")` bcrypt hook |
 
-### Frontend (`frontend/.env`, optional in dev)
-Vite proxies `/api` to `http://localhost:5000` automatically during development. For separate origins or production:
-```env
-VITE_API_URL=http://localhost:5000/api
+---
+
+## 6. Why Mongoose References Were Selected
+
+- **What was implemented:** `Customer.company`, `Deal.customer`, and `Activity.customer` store `mongoose.Schema.Types.ObjectId` references instead of embedding full subdocuments.
+- **Why:** Customer and company details change over time (email, industry, phone, status). Duplicating embedded copies across dozens of deals and activities creates stale, inconsistent records.
+- **Tradeoff / Benefit:** Requires `.populate()` or parallel queries on reads, which is cleanly handled by MongoDB indexes—while giving a single source of truth and straightforward updates.
+
+---
+
+## 7. How Customer–Company Relationships Work
+
+- **What was implemented:** A one-to-many normalized relationship (`Customer` stores `company: ObjectId`, while `Company` defines a Mongoose virtual populate `customers`).
+- **Why:** Storing a `customers: [ObjectId]` array inside `Company` can grow unbounded and drift out of sync with `Customer.company`.
+- **On Deletion:** Deleting a company runs `Customer.updateMany({ company: id }, { $set: { company: null } })` so customer records remain intact with zero dangling ObjectId references.
+
+---
+
+## 8. How Deals & Activities Connect to Customers
+
+- **What was implemented:** Both `Deal` and `Activity` require a valid `customer` ObjectId reference verified server-side (`validateCustomerRef`) before creation or reassignment.
+- **Detail Aggregation:** `GET /api/customers/:id` loads the customer, populates `company`, and fetches matching deals and activities in parallel with `Promise.all()`.
+- **On Deletion:** Deleting a customer removes its associated deals and activities via `Promise.all([Deal.deleteMany(...), Activity.deleteMany(...)])` so no orphaned records remain.
+
+---
+
+## 9. REST API Design Decisions
+
+- **What was implemented:** Consistent resource-oriented routes (`/api/customers`, `/api/companies`, `/api/deals`, `/api/activities`, `/api/crm/stats`) returning uniform JSON envelopes (`{ success, message?, data, pagination? }`).
+- **Why:** Predictable status codes (`200`, `201`, `400`, `401`, `404`, `409`, `500`) and envelopes simplify frontend Axios handling, testing, and error reporting.
+- **Partial Updates:** Both `PUT` and `PATCH` are supported so inline UI controls (like deal stage dropdowns) can send minimal payloads.
+
+---
+
+## 10. Why Pagination, Filtering & Sorting Run on the Backend
+
+- **What was implemented:** Shared `src/utils/queryHelper.js` parses `page`, `limit` (capped at `100`), `sortBy` (allowlisted fields only), `order` (`asc`/`desc`), and escaped regex search strings.
+- **Why:** Fetching an entire collection into React breaks down as CRM records grow, wastes bandwidth, and leaks unneeded data.
+- **Example Request:**
+  ```http
+  GET /api/customers?page=1&limit=10&search=john&status=active&sortBy=createdAt&order=desc
+  ```
+- **Pagination Metadata Returned:** `{ currentPage, totalPages, totalRecords, pageSize }`.
+
+---
+
+## 11. How React State Synchronizes with Backend Data
+
+- **What was implemented:** `useState` stores form inputs, search/filter/sort/page controls, loading flags, errors, and API payloads; `useEffect` triggers fetches on mount or dependency change with `AbortController` cleanup.
+- **Why:** Canceling in-flight requests on unmount or rapid filter changes prevents race conditions and memory leaks. After `POST`, `PUT`, `PATCH`, or `DELETE`, the UI re-fetches or updates state directly from the verified backend response—never from fake local records.
+- **Context Scope:** `AuthContext` manages global session state; `UserContext` syncs user management; CRM entity lists remain page-scoped to avoid unnecessary global re-renders.
+
+---
+
+## 12. How Axios Handles API Requests
+
+- **What was implemented:** A single Axios instance in `frontend/src/services/api.js` configured with `baseURL` (`import.meta.env.VITE_API_URL || "/api"`), `withCredentials: true`, `timeout: 15000`, and JSON headers.
+- **Helpers:** Domain API modules (`crmApi`, `companyApi`, `customerApi`, `dealApi`, `activityApi`, `userApi`) accept optional `AbortSignal`s.
+- **Interceptors:** Quietly pass cancellation errors, notify `AuthContext` on unexpected `401` responses, and normalize network/timeout/server/validation errors via `normalizeApiError()`.
+
+---
+
+## 13. Loading & Error Handling Strategy
+
+- **Loading:** Pulsing skeleton cards on dashboards, centered loaders inside tables/detail views, and disabled submit buttons with inline spinners to prevent duplicate submissions.
+- **Error:** Inline alert banners with working **Retry** actions for failed fetches, explicit `404` states for missing records, and field-level validation messages for `400`/`409` responses.
+
+---
+
+## 14. Input Validation Strategy
+
+- **Frontend:** Controlled inputs validate required fields, email format, phone format, website URLs, non-negative deal values, and required customer selections before submitting.
+- **Backend (Source of Truth):** Express controllers validate MongoDB ObjectIds (`isValidObjectId`), referenced document existence, enum values, and allowlisted update/sort fields; Mongoose schemas enforce regexes, uniqueness, min/max bounds, and required rules.
+
+---
+
+## 15. Authentication & Authorization
+
+- Passwords are salted and hashed with `bcrypt` (`select: false` + `toJSON` transform).
+- JWTs are stored inside **HTTP-only cookies** (`SameSite=Lax` in dev, `Secure` + `SameSite=None` in production), with `Authorization: Bearer <token>` fallback for API clients and automated tests.
+- Reusable `protect` middleware guards `/api/auth/me`, `/api/users/*`, `/api/crm/*`, `/api/customers/*`, `/api/companies/*`, `/api/deals/*`, and `/api/activities/*`.
+
+---
+
+## 16. Automated Testing Approach
+
+- **Backend (Jest + Supertest):** Independent tests mocking only the Mongoose layer while running real Express routes, middleware, validation, pagination, population logic, and error handling (`auth.test.js`, `users.test.js`, `crm.test.js`).
+- **Frontend (Vitest + React Testing Library):** Tests real React pages, Context, hooks, forms, debounced search, filters, pagination, loading indicators, and error alerts with mocked Axios services (`auth.test.jsx`, `sync.test.jsx`, `crm.test.jsx`).
+
+Run tests:
+```bash
+cd mongoose-schema-day-2 && npm test
+cd frontend && npm test
 ```
 
 ---
 
-## 9. API Endpoint Documentation
+## 17. Installation & Setup Instructions
 
-### Authentication (`/api/auth`)
-| Method | Endpoint | Auth | Description |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/api/auth/signup` | Public | Register account, hash password with `bcrypt`, set HTTP-only JWT cookie |
-| `POST` | `/api/auth/login` | Public | Verify credentials and issue HTTP-only JWT cookie |
-| `POST` | `/api/auth/logout` | Public | Clear authentication cookie |
-| `GET` | `/api/auth/me` | Required | Return authenticated user profile (password excluded) |
-
-### Protected Users (`/api/users`)
-| Method | Endpoint | Auth | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/users/stats` | Required | Aggregated counts (`totalUsers`, `activeUsers`, `inactiveUsers`, `adminUsers`, `recentUsers`) |
-| `GET` | `/api/users` | Required | List users with optional `?search=`, `?status=active\|inactive`, `?role=user\|admin` |
-| `GET` | `/api/users/:id` | Required | Fetch single user by ID (`404` if missing, `400` if invalid ObjectId) |
-| `POST` | `/api/users` | Required | Create user (`201`, validates required fields + age 18–100) |
-| `PUT` | `/api/users/:id` | Required | Update user with Mongoose validation enabled |
-| `PATCH` | `/api/users/:id` | Required | Partially update user (e.g., toggle `isActive` status) |
-| `DELETE` | `/api/users/:id` | Required | Remove user by ID (`404` if missing) |
-
----
-
-## 10. React Hooks Explanation
-
-- **`useState`:** Tracks controlled form inputs, validation errors, modal/dialog visibility, search & filter values, loading flags, and API response data.
-- **`useEffect`:** Triggers initial data fetches on mount (`GET /api/users/stats`, `GET /api/users`, `GET /api/users/:id`), re-runs when debounced search/filter dependencies change, and aborts in-flight requests via `AbortController` on unmount to prevent race conditions or memory leaks.
-- **`useContext`:** Consumed through `useAuth()` (`AuthContext`) and `useUsers()` (`UserContext`) so authentication and CRUD updates stay synchronized across the entire app.
-- **`useCallback` & `useMemo`:** Stabilize context action references and filter parameter objects to prevent infinite `useEffect` loops and unnecessary re-fetches.
-- **Custom Hooks:** `useDebounce` delays search queries by 250ms; `useUserDetails` encapsulates abortable single-record fetching with retry support.
-
----
-
-## 11. Axios Integration Explanation
-
-All HTTP requests flow through [`frontend/src/services/api.js`](frontend/src/services/api.js):
-- Configures `baseURL` from `import.meta.env.VITE_API_URL || "/api"`, `withCredentials: true`, `timeout: 15000`, and JSON headers once.
-- Provides typed-style `userApi` helper methods (`getAll`, `getStats`, `getById`, `create`, `update`, `patch`, `remove`) accepting optional `AbortSignal`s.
-- Intercepts canceled requests silently, notifies `AuthContext` on unexpected `401` responses, and normalizes server/network/timeout errors into user-friendly messages and field-level error maps.
-
----
-
-## 12. Loading & Error Handling
-
-- **Loading:** Dashboard displays skeleton cards + spinner while `loadingStats` is true; Users and User Details show centered loaders; modal submit buttons show inline spinners and disable duplicate submissions.
-- **Success:** Immediate state updates in `UserContext` paired with toast notifications (`ToastProvider`).
-- **Error:** Clear inline alert banners with **Retry** buttons for failed fetches, explicit **User Not Found (404)** state on `/users/:id`, and field-level validation messages for both client and server errors.
-
----
-
-## 13. Automated Testing Instructions
-
-**Backend (Jest + Supertest — 22 tests across 2 suites):**
+**Backend:**
 ```bash
 cd mongoose-schema-day-2
-npm test
+npm install
+Copy-Item .env.example .env   # Configure MONGO_URI and JWT_SECRET
+npm run dev                   # Runs on http://localhost:5000
 ```
 
-**Frontend (Vitest + React Testing Library — 14 tests across 2 suites):**
+**Frontend:**
 ```bash
 cd frontend
-npm test
+npm install
+npm run dev                   # Runs on http://localhost:5173 (proxies /api to :5000)
 ```
 
 ---
 
-## 14. Screenshots & Reports
+## 18. API Endpoint Documentation
 
-Local submission artifacts are kept inside `submission/` (excluded from GitHub via `.gitignore`):
-- **JWT Auth Report:** `submission/Day-3-Project-Report.pdf` + `submission/screenshots/01-*.png` to `09-*.png`
-- **Context State & Hook Sync Report:** `submission/Day-3-Context-State-Report.pdf` + `submission/screenshots/sync-01-*.png` to `sync-09-*.png`
+| Resource | Endpoints | Query / Notes |
+| :--- | :--- | :--- |
+| **Auth** | `POST /api/auth/signup`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` | HTTP-only cookie + Bearer support |
+| **CRM Stats** | `GET /api/crm/stats` | Returns live counts, deal value totals, recent deals & activities |
+| **Customers** | `GET / POST /api/customers`, `GET / PUT / PATCH / DELETE /api/customers/:id` | Supports `page`, `limit`, `search`, `status`, `company`, `sortBy`, `order` |
+| **Companies** | `GET / POST /api/companies`, `GET / PUT / PATCH / DELETE /api/companies/:id` | Populates virtual `customers`; deletion nulls `Customer.company` |
+| **Deals** | `GET / POST /api/deals`, `PUT / PATCH / DELETE /api/deals/:id` | Populates `customer`; supports `search`, `status`, `customer`, pagination |
+| **Activities** | `GET / POST /api/activities`, `PUT / PATCH / DELETE /api/activities/:id` | Populates `customer`; supports `search`, `type`, `customer`, pagination |
+| **Users** | `GET /api/users/stats`, `GET / POST /api/users`, `GET / PUT / PATCH / DELETE /api/users/:id` | Preserved Day 2/3 user management endpoints |
+
+---
+
+## 19. Screenshots & Local Reports
+
+Local submission artifacts (screenshots and PDF reports) are stored under `submission/` and excluded from GitHub via `.gitignore`.

@@ -3,6 +3,11 @@ const cors = require("cors");
 const cookieParser = require("cookie-parser");
 const authRoutes = require("./routes/auth.routes");
 const userRoutes = require("./routes/user.routes");
+const crmRoutes = require("./routes/crm.routes");
+const companyRoutes = require("./routes/company.routes");
+const customerRoutes = require("./routes/customer.routes");
+const dealRoutes = require("./routes/deal.routes");
+const activityRoutes = require("./routes/activity.routes");
 const errorHandler = require("./middleware/errorHandler");
 
 const app = express();
@@ -42,8 +47,15 @@ app.get("/", (_req, res) => {
 // Authentication API routes
 app.use("/api/auth", authRoutes);
 
-// Protected User API routes
+// Protected User API routes (Day 2 & Day 3)
 app.use("/api/users", userRoutes);
+
+// Protected CRM API routes (Day 4)
+app.use("/api/crm", crmRoutes);
+app.use("/api/companies", companyRoutes);
+app.use("/api/customers", customerRoutes);
+app.use("/api/deals", dealRoutes);
+app.use("/api/activities", activityRoutes);
 
 // 404 handler for unknown API routes
 app.use((_req, res) => {
