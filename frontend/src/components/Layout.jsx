@@ -10,6 +10,7 @@ import {
     X,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useUsers } from "../hooks/useUsers";
 import { useToast } from "./Toast";
 
 const navItems = [
@@ -29,6 +30,7 @@ const getInitials = (user) => {
 
 export default function Layout({ title, subtitle, actions, children }) {
     const { user, logout } = useAuth();
+    const { resetUserState } = useUsers();
     const toast = useToast();
     const navigate = useNavigate();
     const [mobileOpen, setMobileOpen] = useState(false);
@@ -38,6 +40,7 @@ export default function Layout({ title, subtitle, actions, children }) {
         setLoggingOut(true);
         try {
             await logout();
+            resetUserState();
             toast.success("You have been logged out securely.");
             navigate("/login", { replace: true });
         } catch {

@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import api from "../services/api";
 import { AuthProvider, useAuth } from "../context/AuthContext";
+import { UserProvider } from "../context/UserContext";
 import { ToastProvider } from "../components/Toast";
 import ProtectedRoute from "../routes/ProtectedRoute";
 import Login from "../pages/Login";
@@ -49,7 +50,9 @@ const renderWithProviders = (ui, { initialEntries = ["/"] } = {}) => {
     return render(
         <MemoryRouter initialEntries={initialEntries}>
             <ToastProvider>
-                <AuthProvider>{ui}</AuthProvider>
+                <AuthProvider>
+                    <UserProvider>{ui}</UserProvider>
+                </AuthProvider>
             </ToastProvider>
         </MemoryRouter>
     );

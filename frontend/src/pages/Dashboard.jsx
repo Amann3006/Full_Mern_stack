@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import {
     Users,
@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import Layout from "../components/Layout";
 import { useAuth } from "../context/AuthContext";
-import api, { extractErrorMessage } from "../services/api";
+import { useUsers } from "../hooks/useUsers";
 
 const formatDate = (dateString) => {
     if (!dateString) return "—";
@@ -29,34 +29,21 @@ const formatDate = (dateString) => {
 
 export default function Dashboard() {
     const { user } = useAuth();
-    const [users, setUsers] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState("");
-
-    const fetchUsers = useCallback(async () => {
-        setLoading(true);
-        setError("");
-        try {
-            const { data } = await api.get("/users");
-            setUsers(Array.isArray(data?.data) ? data.data : []);
-        } catch (err) {
-            setError(extractErrorMessage(err, "Failed to load dashboard statistics."));
-        } finally {
-            setLoading(false);
-        }
-    }, []);
+    const { stats, loadingStats, statsError, lastSyncedAt, fetchStats } = useUsers();
 
     useEffect(() => {
-        fetchUsers();
-    }, [fetchUsers]);
+        const controller = new AbortController();
+        fetchStats(controller.signal);
+        return () => controller.abort();
+    }, [fetchStats]);
 
-    const totalUsers = users.length;
-    const activeUsers = users.filter((u) => u.isActive !== false).length;
-    const inactiveUsers = totalUsers - activeUsers;
-    const adminUsers = users.filter((u) => u.role === "admin").length;
-    const recentUsers = users.slice(0, 5);
+    const handleRefresh = () => {
+        fetchStats();
+    };
 
-    const stats = [
+    const { totalUsers, activeUsers, inactiveUsers, adminUsers, recentUsers } = stats;
+
+    const statCards = [
         {
             label: "Total Users",
             value: totalUsers,
@@ -67,7 +54,9 @@ export default function Dashboard() {
         {
             label: "Active Accounts",
             value: activeUsers,
-            helper: totalUsers ? `${Math.round((activeUsers / totalUsers) * 100)}% of total` : "No records yet",
+            helper: totalUsers
+                ? `${Math.round((activeUsers / totalUsers) * 100)}% of total`
+                : "No records yet",
             icon: UserCheck,
             tone: "bg-emerald-50 text-emerald-600",
         },
@@ -92,28 +81,52 @@ export default function Dashboard() {
             title="Dashboard"
             subtitle={`Welcome back, ${user?.fullName || user?.firstName || "User"}`}
             actions={
-                <Link
-                    to="/users"
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-indigo-700"
-                >
-                    <span>Manage Users</span>
-                    <ArrowRight className="h-4 w-4" />
-                </Link>
+                <div className="flex items-center gap-2">
+                    <button
+                        type="button"
+                        onClick={handleRefresh}
+                        disabled={loadingStats}
+                        aria-label="Refresh dashboard"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                    >
+                        <RefreshCw className={`h-4 w-4 ${loadingStats ? "animate-spin" : ""}`} />
+                        <span className="hidden sm:inline">Refresh</span>
+                    </button>
+                    <Link
+                        to="/users"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-indigo-700"
+                    >
+                        <span>Manage Users</span>
+                        <ArrowRight className="h-4 w-4" />
+                    </Link>
+                </div>
             }
         >
             {/* Welcome / session banner */}
             <div className="mb-6 rounded-2xl border border-indigo-100 bg-white p-6 shadow-xs">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700">
-                            <ShieldCheck className="h-3.5 w-3.5" />
-                            JWT Cookie Verified
-                        </span>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700">
+                                <ShieldCheck className="h-3.5 w-3.5" />
+                                JWT Cookie Verified
+                            </span>
+                            {lastSyncedAt && !loadingStats && (
+                                <span className="text-xs text-slate-400">
+                                    Synced at{" "}
+                                    {new Intl.DateTimeFormat("en-US", {
+                                        hour: "2-digit",
+                                        minute: "2-digit",
+                                        second: "2-digit",
+                                    }).format(new Date(lastSyncedAt))}
+                                </span>
+                            )}
+                        </div>
                         <h2 className="mt-2.5 text-xl font-semibold text-slate-900">
                             Good to see you, {user?.fullName || user?.firstName || "User"}
                         </h2>
                         <p className="mt-1 text-sm text-slate-500">
-                            Your session is secured via an HTTP-only JWT cookie and verified by Express authentication middleware on every API request.
+                            Live dashboard statistics are synchronized with MongoDB via React Context, custom hooks, and Axios (<code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-700">GET /api/users/stats</code>).
                         </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2.5">
@@ -127,18 +140,18 @@ export default function Dashboard() {
                 </div>
             </div>
 
-            {error && (
+            {statsError && (
                 <div
                     role="alert"
                     className="mb-6 flex items-center justify-between gap-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
                 >
                     <div className="flex items-center gap-2.5">
                         <AlertCircle className="h-4 w-4 shrink-0" />
-                        <span>{error}</span>
+                        <span>{statsError}</span>
                     </div>
                     <button
                         type="button"
-                        onClick={fetchUsers}
+                        onClick={handleRefresh}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100"
                     >
                         <RefreshCw className="h-3.5 w-3.5" />
@@ -149,7 +162,7 @@ export default function Dashboard() {
 
             {/* Stat cards */}
             <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                {stats.map(({ label, value, helper, icon: Icon, tone }) => (
+                {statCards.map(({ label, value, helper, icon: Icon, tone }) => (
                     <div
                         key={label}
                         className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
@@ -161,15 +174,20 @@ export default function Dashboard() {
                             </div>
                         </div>
                         <div className="mt-3 flex items-baseline gap-2">
-                            {loading ? (
-                                <div className="h-8 w-14 animate-pulse rounded bg-slate-200" />
+                            {loadingStats ? (
+                                <div
+                                    aria-label={`Loading ${label}`}
+                                    className="h-8 w-16 animate-pulse rounded-md bg-slate-200"
+                                />
                             ) : (
                                 <p className="text-3xl font-bold tracking-tight text-slate-900">
                                     {value}
                                 </p>
                             )}
                         </div>
-                        <p className="mt-1 text-xs text-slate-500">{helper}</p>
+                        <p className="mt-1 text-xs text-slate-500">
+                            {loadingStats ? "Fetching latest count..." : helper}
+                        </p>
                     </div>
                 ))}
             </div>
@@ -182,7 +200,10 @@ export default function Dashboard() {
                             Recent Users
                         </h3>
                         <p className="text-xs text-slate-500">
-                            Latest accounts returned from the protected <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-700">GET /api/users</code> endpoint
+                            Click any user to view full synchronized details at{" "}
+                            <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-700">
+                                /users/:id
+                            </code>
                         </p>
                     </div>
                     <Link
@@ -194,10 +215,13 @@ export default function Dashboard() {
                     </Link>
                 </div>
 
-                {loading ? (
-                    <div className="flex flex-col items-center justify-center py-14 text-slate-500">
+                {loadingStats ? (
+                    <div
+                        role="status"
+                        className="flex flex-col items-center justify-center py-14 text-slate-500"
+                    >
                         <Loader2 className="h-6 w-6 animate-spin text-indigo-600" />
-                        <p className="mt-2 text-sm">Loading users...</p>
+                        <p className="mt-2 text-sm">Loading dashboard data...</p>
                     </div>
                 ) : recentUsers.length === 0 ? (
                     <div className="py-14 text-center">
@@ -222,9 +246,12 @@ export default function Dashboard() {
                                 {recentUsers.map((item) => (
                                     <tr key={item._id} className="hover:bg-slate-50/70">
                                         <td className="px-6 py-3.5">
-                                            <p className="font-medium text-slate-900">
+                                            <Link
+                                                to={`/users/${item._id}`}
+                                                className="font-medium text-indigo-700 hover:underline"
+                                            >
                                                 {item.fullName || `${item.firstName} ${item.lastName}`.trim()}
-                                            </p>
+                                            </Link>
                                             <p className="text-xs text-slate-500">{item.email}</p>
                                         </td>
                                         <td className="px-6 py-3.5 text-slate-600">

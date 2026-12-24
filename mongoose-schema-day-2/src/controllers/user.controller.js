@@ -42,11 +42,37 @@ const createUser = async (req, res, next) => {
     }
 };
 
-// @desc    Get all users (supports optional ?search= query)
+// @desc    Get dashboard statistics and recent users
+// @route   GET /api/users/stats
+const getDashboardStats = async (_req, res, next) => {
+    try {
+        const [totalUsers, activeUsers, adminUsers, recentUsers] = await Promise.all([
+            User.countDocuments(),
+            User.countDocuments({ isActive: true }),
+            User.countDocuments({ role: "admin" }),
+            User.find().sort({ createdAt: -1 }).limit(5),
+        ]);
+
+        return res.status(200).json({
+            success: true,
+            data: {
+                totalUsers,
+                activeUsers,
+                inactiveUsers: Math.max(0, totalUsers - activeUsers),
+                adminUsers,
+                recentUsers,
+            },
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// @desc    Get all users (supports optional ?search=, ?status=, and ?role= queries)
 // @route   GET /api/users
 const getAllUsers = async (req, res, next) => {
     try {
-        const { search } = req.query || {};
+        const { search, status, role } = req.query || {};
         const filter = {};
 
         if (typeof search === "string" && search.trim()) {
@@ -56,6 +82,16 @@ const getAllUsers = async (req, res, next) => {
                 { lastName: safeRegex },
                 { email: safeRegex },
             ];
+        }
+
+        if (status === "active") {
+            filter.isActive = true;
+        } else if (status === "inactive") {
+            filter.isActive = false;
+        }
+
+        if (role === "user" || role === "admin") {
+            filter.role = role;
         }
 
         const users = await User.find(filter).sort({ createdAt: -1 });
@@ -152,6 +188,7 @@ const deleteUser = async (req, res, next) => {
 
 module.exports = {
     createUser,
+    getDashboardStats,
     getAllUsers,
     getUserById,
     updateUser,

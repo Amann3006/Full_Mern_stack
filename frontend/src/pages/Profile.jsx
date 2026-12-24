@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import Layout from "../components/Layout";
 import { useAuth } from "../context/AuthContext";
+import { useUsers } from "../hooks/useUsers";
 import { useToast } from "../components/Toast";
 
 const formatDateTime = (dateString) => {
@@ -30,6 +31,7 @@ const formatDateTime = (dateString) => {
 
 export default function Profile() {
     const { user, logout } = useAuth();
+    const { resetUserState } = useUsers();
     const toast = useToast();
     const navigate = useNavigate();
     const [loggingOut, setLoggingOut] = useState(false);
@@ -44,6 +46,7 @@ export default function Profile() {
         setLoggingOut(true);
         try {
             await logout();
+            resetUserState();
             toast.success("Logged out successfully.");
             navigate("/login", { replace: true });
         } finally {

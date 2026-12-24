@@ -1,34 +1,28 @@
-# UserHub — JWT Authentication & Middleware Guard
+# UserHub — Context State, Hook Sync & JWT Auth Dashboard
 
-**Day 3: Complete Full-Stack Application (React + Express + JWT + bcrypt)**
+**Level 3 – Complete Full-Stack Integration (React + Express + MongoDB + JWT)**
 
-A secure, modular full-stack web application featuring complete user authentication (signup, login, logout), `bcrypt` password hashing, HTTP-only cookie JWT sessions, reusable Express authorization middleware, React Context session restoration, protected frontend routes, automated backend/frontend testing, and a modern SaaS dashboard interface.
+A secure, modular full-stack web application featuring centralized **React Context state management** (`AuthContext` + `UserContext`), reusable **custom hooks** (`useUsers`, `useUserDetails`, `useDebounce`), a centralized **Axios API layer** with `AbortController` cleanup, **loading/success/error states** across every screen, **JWT authentication & middleware guards**, and **36 automated tests** across frontend and backend.
 
 ---
 
 ## 1. Project Overview
 
-UserHub secures user management end-to-end with JWT authentication and Express middleware guards:
+UserHub connects a modern React 19 + Tailwind CSS dashboard to an Express 5 + MongoDB/Mongoose backend using clean, synchronized state management and dual-layer validation:
 
-- **Backend (`mongoose-schema-day-2/`):** Express 5 REST API with `bcrypt` password hashing, JWT signing/verification, HTTP-only cookies, credentialed CORS, reusable `protect` middleware (cookie + `Authorization: Bearer` header support), `/api/auth` endpoints, protected `/api/users` CRUD + search endpoints, and Jest + Supertest tests.
-- **Frontend (`frontend/`):** React 19 + Vite + Tailwind CSS dashboard featuring global `AuthContext`, automatic session restoration via `GET /api/auth/me`, Axios with `withCredentials: true`, `ProtectedRoute` guards, 6 responsive screens, toast notifications, and Vitest + React Testing Library tests.
+- **Context State & Hook Sync:** `UserContext` shares synchronized user records, live dashboard statistics (`GET /api/users/stats`), loading/error states, and CRUD mutations (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`) across Dashboard, User Management, and User Details without stale UI or redundant API calls.
+- **JWT Authentication & Security:** Salted `bcrypt` password hashing, HTTP-only JWT cookie sessions, reusable Express `protect` middleware (cookie + `Authorization: Bearer` header), credentialed CORS, and `ProtectedRoute` guards.
 
 ---
 
 ## 2. Features
 
-### Authentication & Security
-- **Signup:** Validates name, email, password (min 6 chars), and confirm password on both frontend and backend; rejects duplicate emails (`409`); hashes passwords with `bcrypt`; never returns passwords in API responses.
-- **Login:** Verifies credentials securely using `bcrypt.compare()`, issues a signed JWT inside an HTTP-only cookie (`SameSite=Lax` in dev, `Secure` + `SameSite=None` in production), and returns generic `401` messages to prevent account enumeration.
-- **Logout:** Clears the HTTP-only authentication cookie server-side and resets React `AuthContext` state before redirecting to `/login`.
-- **Session Restoration:** Checks `GET /api/auth/me` on app mount so refreshing the browser keeps authenticated users logged in without storing tokens in `localStorage`.
-- **Express JWT Middleware (`protect`):** Reads JWT from the HTTP-only cookie (with `Authorization: Bearer <token>` fallback), verifies signature & expiration with `JWT_SECRET`, attaches `req.userId` and `req.user`, and returns HTTP `401` for missing, invalid, or expired tokens.
-
-### Dashboard & User Management
-- **Dashboard Overview:** Live stat cards (Total, Active, Inactive, Admin users) and recent users table fetched from protected `/api/users`.
-- **User Management (CRUD):** Clean responsive table, debounced server-backed search (`?search=`), add/edit modal with field-level validation, delete confirmation dialog, loading/empty/error states, and toast notifications.
-- **User Profile:** Displays authenticated user account details retrieved from `GET /api/auth/me` and logout action.
-- **Unauthorized Screen:** Clear HTTP 401 Access Denied view with quick links back to Login and Signup.
+- **Synchronized Global State (`UserContext` + `AuthContext`)** — Creating, editing, toggling status (`PATCH`), or deleting a user updates all active views immediately.
+- **Custom React Hooks** — `useUsers`, `useUserDetails` (single-record fetch with `AbortController` cleanup), and `useDebounce` (prevents excessive search requests).
+- **Centralized Axios Service (`src/services/api.js`)** — Reusable instance configured via `VITE_API_URL` (with Vite `/api` dev proxy fallback), `withCredentials: true`, request timeout, standardized error normalization, and cancellation detection.
+- **Three-State UX Everywhere** — Every API-driven screen handles **Loading** (skeleton/spinner + disabled duplicate submits), **Success** (data + toast notifications), and **Error** (field-level errors, network/server alerts, and Retry buttons).
+- **Complete Screens** — Login, Signup (with password toggles), Dashboard (live stats + recent users), User Management (search + status/role filters + Add/Edit modal + delete confirmation), User Details (`/users/:id` with 404 handling and status toggle), Profile, and Unauthorized (401).
+- **Dual-Layer Validation** — Required fields, email format, age range (18–100), password strength/confirmation, and duplicate email (`409`) enforced on both React forms and Express/Mongoose.
 
 ---
 
@@ -36,74 +30,71 @@ UserHub secures user management end-to-end with JWT authentication and Express m
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Frontend** | React 19, Vite, JavaScript, React Router v7, React Context API, Axios, Tailwind CSS v4, Lucide Icons |
-| **Backend** | Node.js, Express 5, MongoDB, Mongoose 9, JWT (`jsonwebtoken`), `bcrypt`, `cookie-parser`, `cors`, `dotenv` |
-| **Testing** | Jest + Supertest (Backend API & middleware), Vitest + React Testing Library + jsdom (Frontend UI & Context) |
+| **Frontend** | React 19, Vite 6, JavaScript, React Hooks (`useState`, `useEffect`, `useContext`, `useCallback`, `useMemo`), React Router v7, Axios, Tailwind CSS v4, Lucide Icons |
+| **Backend** | Node.js, Express 5, MongoDB 7, Mongoose 9, JWT (`jsonwebtoken`), `bcrypt`, `cookie-parser`, `cors`, `dotenv` |
+| **Testing** | Jest + Supertest (22 backend tests), Vitest + React Testing Library + jsdom (14 frontend tests) |
 
 ---
 
-## 4. Project Folder Structure
+## 4. Project Structure
 
 ```text
 Mongoose/
-├── mongoose-schema-day-2/          # Backend Express + Mongoose API (Day 2 upgraded for Day 3)
+├── mongoose-schema-day-2/          # Express 5 + Mongoose 9 API
 │   ├── src/
-│   │   ├── config/
-│   │   │   └── db.js               # MongoDB connection setup
+│   │   ├── config/db.js            # MongoDB connection
 │   │   ├── controllers/
-│   │   │   ├── auth.controller.js  # signup, login, logout, getMe handlers
-│   │   │   └── user.controller.js  # Protected Day 2 CRUD + search handlers
+│   │   │   ├── auth.controller.js  # signup, login, logout, getMe
+│   │   │   └── user.controller.js  # stats, search/filter CRUD handlers
 │   │   ├── middleware/
-│   │   │   ├── auth.js             # Reusable JWT verification middleware (protect)
-│   │   │   └── errorHandler.js     # Centralized error handler (Validation, 11000, Cast, JWT)
-│   │   ├── models/
-│   │   │   └── User.js             # User schema, fullName virtual, bcrypt pre-save hook
+│   │   │   ├── auth.js             # Reusable JWT guard middleware (protect)
+│   │   │   └── errorHandler.js     # Centralized error handler (400/401/409/500)
+│   │   ├── models/User.js          # Schema, fullName virtual, bcrypt hook
 │   │   ├── routes/
-│   │   │   ├── auth.routes.js      # /api/auth/* routes
-│   │   │   └── user.routes.js      # Protected /api/users/* routes
+│   │   │   ├── auth.routes.js      # /api/auth/*
+│   │   │   └── user.routes.js      # Protected /api/users/* (incl. /stats & PATCH)
 │   │   ├── tests/
-│   │   │   └── auth.test.js        # 14 Jest + Supertest automated tests
-│   │   ├── utils/
-│   │   │   └── token.js            # JWT sign/verify & HTTP-only cookie helpers
-│   │   ├── app.js                  # Express app, CORS, cookie-parser, routes
-│   │   └── server.js               # Loads env, connects MongoDB, starts server
+│   │   │   ├── auth.test.js        # 14 JWT authentication & middleware tests
+│   │   │   └── users.test.js       # 8 CRUD, stats, filter, 404 & 500 tests
+│   │   ├── utils/token.js          # JWT sign/verify & HTTP-only cookie helpers
+│   │   ├── app.js
+│   │   └── server.js
 │   ├── .env.example
-│   ├── .gitignore
 │   └── package.json
-├── frontend/                       # React + Vite + Tailwind CSS Dashboard
+├── frontend/                       # React 19 + Vite + Tailwind CSS Dashboard
 │   ├── src/
 │   │   ├── components/
-│   │   │   ├── ConfirmDialog.jsx   # Delete confirmation dialog
-│   │   │   ├── Layout.jsx          # Sidebar, header, mobile drawer, session badge
-│   │   │   ├── Toast.jsx           # Toast notification provider
-│   │   │   └── UserModal.jsx       # Create / Edit user modal with validation
+│   │   │   ├── ConfirmDialog.jsx   # Accessible delete confirmation dialog
+│   │   │   ├── Layout.jsx          # Responsive sidebar, header & logout
+│   │   │   ├── Toast.jsx           # Toast notification context/provider
+│   │   │   └── UserModal.jsx       # Controlled Add/Edit user modal
 │   │   ├── context/
-│   │   │   └── AuthContext.jsx     # Global auth state & session restoration
+│   │   │   ├── AuthContext.jsx     # Global auth state & session restoration
+│   │   │   └── UserContext.jsx     # Synchronized user list, stats & CRUD actions
+│   │   ├── hooks/
+│   │   │   ├── useDebounce.js      # Debounced search value hook
+│   │   │   ├── useUserDetails.js   # Single-user fetch with AbortController
+│   │   │   └── useUsers.js         # Clean consumer hook for UserContext
 │   │   ├── pages/
-│   │   │   ├── Dashboard.jsx       # Stats cards & recent users overview
-│   │   │   ├── Login.jsx           # Screen 1 – Login
-│   │   │   ├── Profile.jsx         # Screen 5 – User Profile
-│   │   │   ├── Signup.jsx          # Screen 2 – Signup with password toggles
-│   │   │   ├── Unauthorized.jsx    # Screen 6 – Access Denied (401)
-│   │   │   └── Users.jsx           # Screen 4 – User Management CRUD table
-│   │   ├── routes/
-│   │   │   └── ProtectedRoute.jsx  # Route guard redirecting guests to /login
-│   │   ├── services/
-│   │   │   └── api.js              # Axios instance with withCredentials & interceptors
+│   │   │   ├── Dashboard.jsx       # Dynamic stats & recent users
+│   │   │   ├── Login.jsx
+│   │   │   ├── Profile.jsx
+│   │   │   ├── Signup.jsx
+│   │   │   ├── Unauthorized.jsx
+│   │   │   ├── UserDetails.jsx     # /users/:id with PATCH toggle & 404 state
+│   │   │   └── Users.jsx           # Search, status/role filters & CRUD table
+│   │   ├── routes/ProtectedRoute.jsx
+│   │   ├── services/api.js         # Centralized Axios instance & userApi methods
 │   │   ├── tests/
-│   │   │   ├── auth.test.jsx       # 6 Vitest + Testing Library automated tests
+│   │   │   ├── auth.test.jsx       # 6 auth & route protection tests
+│   │   │   ├── sync.test.jsx       # 8 Context, hooks, CRUD & error tests
 │   │   │   └── setup.js
 │   │   ├── App.jsx
 │   │   ├── index.css
 │   │   └── main.jsx
 │   ├── .env.example
-│   ├── .gitignore
-│   ├── index.html
-│   ├── package.json
-│   └── vite.config.js
-├── submission/
-│   ├── screenshots/                # Genuine screenshots of running application & tests
-│   └── Day-3-Project-Report.pdf    # Final Day 3 project report
+│   ├── vite.config.js              # Includes /api proxy to localhost:5000
+│   └── package.json
 └── README.md
 ```
 
@@ -111,117 +102,114 @@ Mongoose/
 
 ## 5. Installation Instructions
 
-Prerequisites: **Node.js v18+**, **npm**, and a running **MongoDB** instance (local MongoDB Community Server or MongoDB Atlas).
+Prerequisites: **Node.js v18+**, **npm**, and a running **MongoDB** instance.
 
-Clone or open the project directory:
 ```bash
 cd Mongoose
 ```
 
 ---
 
-## 6. Environment Variable Configuration
+## 6. Backend Setup
+
+```bash
+cd mongoose-schema-day-2
+npm install
+Copy-Item .env.example .env    # Configure MONGO_URI and JWT_SECRET
+npm run dev                    # Starts Express API on http://localhost:5000
+```
+
+---
+
+## 7. Frontend Setup
+
+```bash
+cd frontend
+npm install
+npm run dev                    # Starts React app on http://localhost:5173
+```
+
+---
+
+## 8. Environment Variables
 
 ### Backend (`mongoose-schema-day-2/.env`)
-Copy the example file:
-```powershell
-Copy-Item mongoose-schema-day-2\.env.example mongoose-schema-day-2\.env
-```
-
-Variables:
 | Variable | Description | Example |
 | :--- | :--- | :--- |
-| `PORT` | Express HTTP server port | `5000` |
+| `PORT` | Express server port | `5000` |
 | `MONGO_URI` | MongoDB connection string | `mongodb://127.0.0.1:27017/mongoose_user_db` |
-| `JWT_SECRET` | Strong secret used to sign/verify JWTs | *(generate a 48-byte random hex string)* |
-| `JWT_EXPIRES_IN` | Token & cookie expiration | `1d` |
-| `CLIENT_URL` | Allowed frontend origin(s) for CORS | `http://localhost:5173` |
-| `NODE_ENV` | `development` or `production` (`Secure` cookie flag) | `development` |
+| `JWT_SECRET` | Secret for signing/verifying JWTs | *(generate 48-byte random hex)* |
+| `JWT_EXPIRES_IN` | Token & cookie lifetime | `1d` |
+| `CLIENT_URL` | Allowed CORS frontend origin(s) | `http://localhost:5173` |
+| `NODE_ENV` | Controls `Secure` / `SameSite` cookie flags | `development` |
 
-Generate a secure secret:
-```bash
-node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
-```
-
-### Frontend (`frontend/.env`)
-Optional — Vite proxies `/api` to `http://localhost:5000` in development by default:
+### Frontend (`frontend/.env`, optional in dev)
+Vite proxies `/api` to `http://localhost:5000` automatically during development. For separate origins or production:
 ```env
 VITE_API_URL=http://localhost:5000/api
 ```
 
-> **Security note:** Never commit `.env` files to version control. Both `.gitignore` files exclude `.env`.
-
 ---
 
-## 7. Backend Setup
+## 9. API Endpoint Documentation
 
-```bash
-cd mongoose-schema-day-2
-npm install
-npm run dev     # or: npm start
-```
-The API runs at `http://localhost:5000`. Health check: `GET http://localhost:5000/`.
-
----
-
-## 8. Frontend Setup
-
-In a second terminal:
-```bash
-cd frontend
-npm install
-npm run dev
-```
-The React dashboard runs at `http://localhost:5173`.
-
-Build for production:
-```bash
-npm run build
-```
-
----
-
-## 9. API Endpoints
-
-### Authentication Endpoints (`/api/auth`)
-| Method | Endpoint | Access | Description |
+### Authentication (`/api/auth`)
+| Method | Endpoint | Auth | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/auth/signup` | Public | Register user, hash password with `bcrypt`, set HTTP-only JWT cookie |
-| `POST` | `/api/auth/login` | Public | Verify credentials, issue HTTP-only JWT cookie |
-| `POST` | `/api/auth/logout` | Public | Clear the HTTP-only authentication cookie |
-| `GET` | `/api/auth/me` | Protected | Return currently authenticated user profile (no password) |
+| `POST` | `/api/auth/signup` | Public | Register account, hash password with `bcrypt`, set HTTP-only JWT cookie |
+| `POST` | `/api/auth/login` | Public | Verify credentials and issue HTTP-only JWT cookie |
+| `POST` | `/api/auth/logout` | Public | Clear authentication cookie |
+| `GET` | `/api/auth/me` | Required | Return authenticated user profile (password excluded) |
 
-### User Management Endpoints (`/api/users`) — Protected by `protect` Middleware
-| Method | Endpoint | Access | Description |
+### Protected Users (`/api/users`)
+| Method | Endpoint | Auth | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/users` | Protected | List all users (supports `?search=` by name or email) |
-| `GET` | `/api/users/:id` | Protected | Get single user by MongoDB ObjectId |
-| `POST` | `/api/users` | Protected | Create a new user (validates `firstName`, `lastName`, `email`, `age` 18–100) |
-| `PUT` | `/api/users/:id` | Protected | Update user fields with `runValidators: true` |
-| `DELETE` | `/api/users/:id` | Protected | Delete a user by ObjectId |
+| `GET` | `/api/users/stats` | Required | Aggregated counts (`totalUsers`, `activeUsers`, `inactiveUsers`, `adminUsers`, `recentUsers`) |
+| `GET` | `/api/users` | Required | List users with optional `?search=`, `?status=active\|inactive`, `?role=user\|admin` |
+| `GET` | `/api/users/:id` | Required | Fetch single user by ID (`404` if missing, `400` if invalid ObjectId) |
+| `POST` | `/api/users` | Required | Create user (`201`, validates required fields + age 18–100) |
+| `PUT` | `/api/users/:id` | Required | Update user with Mongoose validation enabled |
+| `PATCH` | `/api/users/:id` | Required | Partially update user (e.g., toggle `isActive` status) |
+| `DELETE` | `/api/users/:id` | Required | Remove user by ID (`404` if missing) |
 
 ---
 
-## 10. Authentication Flow
+## 10. React Hooks Explanation
 
-1. User submits **Signup** or **Login** form (`withCredentials: true`).
-2. Express validates input, hashes/verifies password with `bcrypt`, signs a JWT with `JWT_SECRET`, and sets an **HTTP-only cookie** (`token`).
-3. On subsequent API calls, the browser automatically includes the cookie (or clients can send `Authorization: Bearer <token>`).
-4. `protect` middleware verifies signature & expiration, loads the user (excluding `password`), and attaches `req.userId` and `req.user`. Missing, tampered, or expired tokens return **HTTP 401**.
-5. On page refresh, `AuthContext` calls `GET /api/auth/me` to restore the active session in memory.
-6. On **Logout**, `POST /api/auth/logout` expires the cookie and React clears `user` state and redirects to `/login`.
+- **`useState`:** Tracks controlled form inputs, validation errors, modal/dialog visibility, search & filter values, loading flags, and API response data.
+- **`useEffect`:** Triggers initial data fetches on mount (`GET /api/users/stats`, `GET /api/users`, `GET /api/users/:id`), re-runs when debounced search/filter dependencies change, and aborts in-flight requests via `AbortController` on unmount to prevent race conditions or memory leaks.
+- **`useContext`:** Consumed through `useAuth()` (`AuthContext`) and `useUsers()` (`UserContext`) so authentication and CRUD updates stay synchronized across the entire app.
+- **`useCallback` & `useMemo`:** Stabilize context action references and filter parameter objects to prevent infinite `useEffect` loops and unnecessary re-fetches.
+- **Custom Hooks:** `useDebounce` delays search queries by 250ms; `useUserDetails` encapsulates abortable single-record fetching with retry support.
 
 ---
 
-## 11. How to Run Automated Tests
+## 11. Axios Integration Explanation
 
-**Backend (Jest + Supertest — 14 tests):**
+All HTTP requests flow through [`frontend/src/services/api.js`](frontend/src/services/api.js):
+- Configures `baseURL` from `import.meta.env.VITE_API_URL || "/api"`, `withCredentials: true`, `timeout: 15000`, and JSON headers once.
+- Provides typed-style `userApi` helper methods (`getAll`, `getStats`, `getById`, `create`, `update`, `patch`, `remove`) accepting optional `AbortSignal`s.
+- Intercepts canceled requests silently, notifies `AuthContext` on unexpected `401` responses, and normalizes server/network/timeout errors into user-friendly messages and field-level error maps.
+
+---
+
+## 12. Loading & Error Handling
+
+- **Loading:** Dashboard displays skeleton cards + spinner while `loadingStats` is true; Users and User Details show centered loaders; modal submit buttons show inline spinners and disable duplicate submissions.
+- **Success:** Immediate state updates in `UserContext` paired with toast notifications (`ToastProvider`).
+- **Error:** Clear inline alert banners with **Retry** buttons for failed fetches, explicit **User Not Found (404)** state on `/users/:id`, and field-level validation messages for both client and server errors.
+
+---
+
+## 13. Automated Testing Instructions
+
+**Backend (Jest + Supertest — 22 tests across 2 suites):**
 ```bash
 cd mongoose-schema-day-2
 npm test
 ```
 
-**Frontend (Vitest + React Testing Library — 6 tests):**
+**Frontend (Vitest + React Testing Library — 14 tests across 2 suites):**
 ```bash
 cd frontend
 npm test
@@ -229,19 +217,8 @@ npm test
 
 ---
 
-## 12. Screenshots & Project Report
+## 14. Screenshots & Reports
 
-Screenshots of the live application (Login, Signup, Dashboard, User Management, User Profile, Invalid Login Validation, Successful Authentication, Unauthorized HTTP 401 Response, and Automated Test Results) and the full PDF report (`Day-3-Project-Report.pdf`) are maintained locally inside `submission/` and excluded from GitHub via `.gitignore`.
-
-| Deliverable | Description |
-| :--- | :--- |
-| `submission/screenshots/01-login.png` | Login page (Screen 1) |
-| `submission/screenshots/02-signup.png` | Signup page with password toggles (Screen 2) |
-| `submission/screenshots/03-dashboard.png` | Dashboard overview after browser refresh (Screen 3) |
-| `submission/screenshots/04-users.png` | User Management CRUD table (Screen 4) |
-| `submission/screenshots/05-profile.png` | User Profile screen (Screen 5) |
-| `submission/screenshots/06-invalid-login.png` | Invalid login HTTP 401 validation alert |
-| `submission/screenshots/07-auth-success.png` | Successful login redirect & toast confirmation |
-| `submission/screenshots/08-unauthorized-api.png` | Live HTTP 401 responses & Unauthorized screen (Screen 6) |
-| `submission/screenshots/09-test-results.png` | Jest (14/14) & Vitest (6/6) terminal output |
-| `submission/Day-3-Project-Report.pdf` | Complete 11-page technical report |
+Local submission artifacts are kept inside `submission/` (excluded from GitHub via `.gitignore`):
+- **JWT Auth Report:** `submission/Day-3-Project-Report.pdf` + `submission/screenshots/01-*.png` to `09-*.png`
+- **Context State & Hook Sync Report:** `submission/Day-3-Context-State-Report.pdf` + `submission/screenshots/sync-01-*.png` to `sync-09-*.png`

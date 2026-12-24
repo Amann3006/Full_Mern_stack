@@ -1,9 +1,11 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { Link } from "react-router-dom";
 import {
     Plus,
     Search,
     Pencil,
     Trash2,
+    Eye,
     Loader2,
     AlertCircle,
     Users as UsersIcon,
@@ -14,7 +16,9 @@ import UserModal from "../components/UserModal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { useToast } from "../components/Toast";
 import { useAuth } from "../context/AuthContext";
-import api, { extractErrorMessage, extractFieldErrors } from "../services/api";
+import { useUsers } from "../hooks/useUsers";
+import { useDebounce } from "../hooks/useDebounce";
+import { extractErrorMessage, extractFieldErrors } from "../services/api";
 
 const formatDate = (dateString) => {
     if (!dateString) return "—";
@@ -32,11 +36,20 @@ const formatDate = (dateString) => {
 export default function Users() {
     const toast = useToast();
     const { user: currentUser, setUser: setCurrentUser } = useAuth();
+    const {
+        users,
+        loadingUsers,
+        usersError,
+        fetchUsers,
+        createUser,
+        updateUser,
+        deleteUser,
+    } = useUsers();
 
-    const [users, setUsers] = useState([]);
     const [search, setSearch] = useState("");
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState("");
+    const [statusFilter, setStatusFilter] = useState("all");
+    const [roleFilter, setRoleFilter] = useState("all");
+    const debouncedSearch = useDebounce(search, 250);
 
     const [modalOpen, setModalOpen] = useState(false);
     const [modalMode, setModalMode] = useState("create");
@@ -45,26 +58,19 @@ export default function Users() {
     const [deletingUser, setDeletingUser] = useState(null);
     const [deleteLoading, setDeleteLoading] = useState(false);
 
-    const fetchUsers = useCallback(async (query = "") => {
-        setLoading(true);
-        setError("");
-        try {
-            const params = query.trim() ? { search: query.trim() } : {};
-            const { data } = await api.get("/users", { params });
-            setUsers(Array.isArray(data?.data) ? data.data : []);
-        } catch (err) {
-            setError(extractErrorMessage(err, "Unable to fetch users."));
-        } finally {
-            setLoading(false);
-        }
-    }, []);
+    const queryParams = useMemo(() => {
+        const params = {};
+        if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
+        if (statusFilter !== "all") params.status = statusFilter;
+        if (roleFilter !== "all") params.role = roleFilter;
+        return params;
+    }, [debouncedSearch, statusFilter, roleFilter]);
 
     useEffect(() => {
-        const timer = setTimeout(() => {
-            fetchUsers(search);
-        }, 250);
-        return () => clearTimeout(timer);
-    }, [search, fetchUsers]);
+        const controller = new AbortController();
+        fetchUsers(queryParams, controller.signal);
+        return () => controller.abort();
+    }, [fetchUsers, queryParams]);
 
     const openCreateModal = () => {
         setModalMode("create");
@@ -81,20 +87,13 @@ export default function Users() {
     const handleModalSubmit = async (payload) => {
         try {
             if (modalMode === "edit" && editingUser) {
-                const { data } = await api.put(`/users/${editingUser._id}`, payload);
-                const updated = data?.data;
-                setUsers((prev) =>
-                    prev.map((item) => (item._id === editingUser._id ? updated : item))
-                );
-                if (currentUser && currentUser._id === editingUser._id) {
-                    setCurrentUser(updated);
+                const data = await updateUser(editingUser._id, payload);
+                if (currentUser && currentUser._id === editingUser._id && data?.data) {
+                    setCurrentUser(data.data);
                 }
                 toast.success(data?.message || "User updated successfully.");
             } else {
-                const { data } = await api.post("/users", payload);
-                if (data?.data) {
-                    setUsers((prev) => [data.data, ...prev]);
-                }
+                const data = await createUser(payload);
                 toast.success(data?.message || "User created successfully.");
             }
             setModalOpen(false);
@@ -103,7 +102,7 @@ export default function Users() {
             const fieldErrors = extractFieldErrors(err);
             const message = extractErrorMessage(err, "Failed to save user.");
             toast.error(message);
-            if (err.response?.status === 409 && !fieldErrors.email) {
+            if (err?.response?.status === 409 && !fieldErrors.email) {
                 return { errors: { email: message } };
             }
             return { errors: fieldErrors };
@@ -114,8 +113,7 @@ export default function Users() {
         if (!deletingUser) return;
         setDeleteLoading(true);
         try {
-            const { data } = await api.delete(`/users/${deletingUser._id}`);
-            setUsers((prev) => prev.filter((item) => item._id !== deletingUser._id));
+            const data = await deleteUser(deletingUser._id);
             toast.success(data?.message || "User deleted successfully.");
             setDeletingUser(null);
         } catch (err) {
@@ -125,10 +123,12 @@ export default function Users() {
         }
     };
 
+    const hasActiveFilters = Boolean(search.trim()) || statusFilter !== "all" || roleFilter !== "all";
+
     return (
         <Layout
             title="User Management"
-            subtitle="Create, search, edit, and manage user records"
+            subtitle="Search, filter, create, edit, and inspect MongoDB user records"
             actions={
                 <button
                     type="button"
@@ -141,18 +141,43 @@ export default function Users() {
             }
         >
             {/* Toolbar */}
-            <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="relative w-full sm:max-w-sm">
-                    <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <input
-                        type="search"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Search by name or email..."
-                        aria-label="Search users"
-                        className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
-                    />
+            <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
+                    <div className="relative w-full sm:max-w-xs">
+                        <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                        <input
+                            type="search"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Search by name or email..."
+                            aria-label="Search users"
+                            className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                        />
+                    </div>
+
+                    <select
+                        value={statusFilter}
+                        onChange={(e) => setStatusFilter(e.target.value)}
+                        aria-label="Filter by status"
+                        className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                    >
+                        <option value="all">All Statuses</option>
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+                    </select>
+
+                    <select
+                        value={roleFilter}
+                        onChange={(e) => setRoleFilter(e.target.value)}
+                        aria-label="Filter by role"
+                        className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                    >
+                        <option value="all">All Roles</option>
+                        <option value="user">User</option>
+                        <option value="admin">Admin</option>
+                    </select>
                 </div>
+
                 <div className="flex items-center gap-3 text-sm text-slate-500">
                     <span>
                         Showing <strong className="font-semibold text-slate-800">{users.length}</strong>{" "}
@@ -160,28 +185,29 @@ export default function Users() {
                     </span>
                     <button
                         type="button"
-                        onClick={() => fetchUsers(search)}
+                        onClick={() => fetchUsers(queryParams)}
+                        disabled={loadingUsers}
                         aria-label="Refresh users"
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
                     >
-                        <RefreshCw className="h-3.5 w-3.5" />
+                        <RefreshCw className={`h-3.5 w-3.5 ${loadingUsers ? "animate-spin" : ""}`} />
                         Refresh
                     </button>
                 </div>
             </div>
 
-            {error && (
+            {usersError && (
                 <div
                     role="alert"
                     className="mb-5 flex items-center justify-between gap-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
                 >
                     <div className="flex items-center gap-2.5">
                         <AlertCircle className="h-4 w-4 shrink-0" />
-                        <span>{error}</span>
+                        <span>{usersError}</span>
                     </div>
                     <button
                         type="button"
-                        onClick={() => fetchUsers(search)}
+                        onClick={() => fetchUsers(queryParams)}
                         className="rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100"
                     >
                         Retry
@@ -191,8 +217,11 @@ export default function Users() {
 
             {/* Table card */}
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-                {loading ? (
-                    <div className="flex flex-col items-center justify-center py-20 text-slate-500">
+                {loadingUsers ? (
+                    <div
+                        role="status"
+                        className="flex flex-col items-center justify-center py-20 text-slate-500"
+                    >
                         <Loader2 className="h-7 w-7 animate-spin text-indigo-600" />
                         <p className="mt-3 text-sm font-medium">Loading users...</p>
                     </div>
@@ -202,14 +231,14 @@ export default function Users() {
                             <UsersIcon className="h-6 w-6" />
                         </div>
                         <h3 className="mt-4 text-base font-semibold text-slate-900">
-                            {search ? "No matching users" : "No users yet"}
+                            {hasActiveFilters ? "No matching users" : "No users yet"}
                         </h3>
                         <p className="mt-1 max-w-sm text-sm text-slate-500">
-                            {search
-                                ? `No user matched "${search}". Try a different name or email address.`
+                            {hasActiveFilters
+                                ? "Try adjusting your search or filter selections."
                                 : "Create your first user record to populate the dashboard."}
                         </p>
-                        {!search && (
+                        {!hasActiveFilters && (
                             <button
                                 type="button"
                                 onClick={openCreateModal}
@@ -239,10 +268,13 @@ export default function Users() {
                                     <tr key={item._id} className="transition-colors hover:bg-slate-50/80">
                                         <td className="px-6 py-4 font-medium text-slate-900">
                                             <div className="flex items-center gap-2">
-                                                <span>
+                                                <Link
+                                                    to={`/users/${item._id}`}
+                                                    className="text-indigo-700 hover:underline"
+                                                >
                                                     {item.fullName ||
                                                         `${item.firstName} ${item.lastName}`.trim()}
-                                                </span>
+                                                </Link>
                                                 {currentUser?._id === item._id && (
                                                     <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700">
                                                         You
@@ -281,7 +313,14 @@ export default function Users() {
                                             {formatDate(item.createdAt)}
                                         </td>
                                         <td className="px-6 py-4 text-right">
-                                            <div className="inline-flex items-center gap-1.5">
+                                            <div className="inline-flex items-center gap-1">
+                                                <Link
+                                                    to={`/users/${item._id}`}
+                                                    aria-label={`View ${item.fullName || item.email}`}
+                                                    className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                                                >
+                                                    <Eye className="h-4 w-4" />
+                                                </Link>
                                                 <button
                                                     type="button"
                                                     onClick={() => openEditModal(item)}

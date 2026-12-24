@@ -1,11 +1,13 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import { UserProvider } from "./context/UserContext";
 import { ToastProvider } from "./components/Toast";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Dashboard from "./pages/Dashboard";
 import Users from "./pages/Users";
+import UserDetails from "./pages/UserDetails";
 import Profile from "./pages/Profile";
 import Unauthorized from "./pages/Unauthorized";
 
@@ -40,6 +42,14 @@ export function AppRoutes() {
                 }
             />
             <Route
+                path="/users/:id"
+                element={
+                    <ProtectedRoute>
+                        <UserDetails />
+                    </ProtectedRoute>
+                }
+            />
+            <Route
                 path="/profile"
                 element={
                     <ProtectedRoute>
@@ -58,7 +68,9 @@ export default function App() {
         <BrowserRouter>
             <ToastProvider>
                 <AuthProvider>
-                    <AppRoutes />
+                    <UserProvider>
+                        <AppRoutes />
+                    </UserProvider>
                 </AuthProvider>
             </ToastProvider>
         </BrowserRouter>
