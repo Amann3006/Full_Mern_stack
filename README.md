@@ -1,17 +1,17 @@
-# UserHub — Full-Stack User Management Dashboard with JWT Authentication
+# UserHub — JWT Authentication & Middleware Guard
 
-**Day 3: JWT Authentication & Middleware Guard (Level 3 – Complete Full-Stack Project)**
+**Day 3: Complete Full-Stack Application (React + Express + JWT + bcrypt)**
 
-A secure, modular full-stack web application built on top of the Day 2 Mongoose User Management API. It adds complete user authentication (signup, login, logout), bcrypt password hashing, HTTP-only cookie JWT sessions, reusable Express authentication middleware, React Context session management, protected frontend routes, automated backend/frontend testing, and a modern SaaS dashboard interface.
+A secure, modular full-stack web application featuring complete user authentication (signup, login, logout), `bcrypt` password hashing, HTTP-only cookie JWT sessions, reusable Express authorization middleware, React Context session restoration, protected frontend routes, automated backend/frontend testing, and a modern SaaS dashboard interface.
 
 ---
 
 ## 1. Project Overview
 
-UserHub upgrades the Day 2 REST API (`mongoose-schema-day-2`) into a full-stack application without breaking existing schema design, virtual properties (`fullName`), field-level validation, CRUD endpoints, or centralized error handling.
+UserHub secures user management end-to-end with JWT authentication and Express middleware guards:
 
-- **Day 2 Preserved:** `User` schema fields (`firstName`, `lastName`, `email`, `age`, `isActive`, `timestamps`, `fullName` virtual), `runValidators: true`, `returnDocument: "after"`, centralized `errorHandler.js`, and `/api/users` CRUD endpoints.
-- **Day 3 Added:** Password hashing with `bcrypt`, JWT generation & HTTP-only cookie delivery, `protect` Express middleware (cookie + Bearer header support), `/api/auth` routes, React + Tailwind CSS dashboard (`frontend/`), `AuthContext` session restoration, 6 responsive screens, Jest + Supertest backend tests, Vitest + Testing Library frontend tests, genuine screenshots, and a professional PDF report.
+- **Backend (`mongoose-schema-day-2/`):** Express 5 REST API with `bcrypt` password hashing, JWT signing/verification, HTTP-only cookies, credentialed CORS, reusable `protect` middleware (cookie + `Authorization: Bearer` header support), `/api/auth` endpoints, protected `/api/users` CRUD + search endpoints, and Jest + Supertest tests.
+- **Frontend (`frontend/`):** React 19 + Vite + Tailwind CSS dashboard featuring global `AuthContext`, automatic session restoration via `GET /api/auth/me`, Axios with `withCredentials: true`, `ProtectedRoute` guards, 6 responsive screens, toast notifications, and Vitest + React Testing Library tests.
 
 ---
 
