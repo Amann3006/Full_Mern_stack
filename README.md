@@ -1,205 +1,196 @@
-# UserHub — Interactive Full-Stack REST CRM
+# UserHub — Production-Ready Full-Stack CRM & User Management
 
-**Level 4 – Complete Full-Stack CRM Integration (React + Express + MongoDB + JWT)**
+**Level 4 – Production Bundler Optimization, Hardening & Deployment Configuration (React + Vite + Express + MongoDB + JWT)**
 
-A complete, responsive SaaS CRM and User Management platform connecting React state, custom hooks, centralized Axios services, JWT authentication, Express 5 REST APIs, and relational Mongoose schemas (`Company`, `Customer`, `Deal`, `Activity`, `User`).
+A production-optimized full-stack CRM and User Management platform featuring Vite code splitting & manual vendor chunking, lazy-loaded React routes, hardened Express 5 middleware (Helmet, compression, strict CORS, health check, graceful shutdown), Docker/Render/Vercel deployment configurations, **55 passing automated tests**, real bundle analysis, and verified local production performance audits.
 
 ---
 
 ## 1. Project Overview
 
-UserHub builds progressively from foundational REST APIs and Mongoose schemas (Days 1–2) through JWT authentication, HTTP-only cookies, React Context state sync, and custom hooks (Day 3) into a full interactive CRM platform (Day 4). All previous functionality—user authentication, profile, user management CRUD, and automated tests—remains intact and protected.
+UserHub integrates Days 1–4 into a single maintainable monorepo:
+- **Authentication & Authorization:** Signup, login, logout, `bcrypt` hashing, HTTP-only JWT cookies, reusable `protect` middleware (`cookie` + `Bearer`).
+- **Context & Hooks:** `AuthContext`, `UserContext`, `useUsers`, `useUserDetails`, `useDebounce`, centralized Axios layer with `AbortController`.
+- **Interactive REST CRM:** Normalized Mongoose models (`Company`, `Customer`, `Deal`, `Activity`, `User`), virtual population, backend search/filter/sort/pagination, highlighted emerald **Total Deal Value** KPIs, and real MongoDB aggregations.
+- **Production Readiness:** Optimized Vite production build (24 split JS chunks), Helmet security headers, gzip compression, strict production CORS, `/api/health`, graceful shutdown, Dockerfile, `render.yaml`, `vercel.json`, and Netlify/Cloudflare Pages fallback configs.
 
 ---
 
-## 2. Features
+## 2. Technology Stack
 
-- **CRM Overview (`/crm`):** Live MongoDB-aggregated KPIs (Total Customers, Total Companies, Active Deals, Total & Won Deal Value), recent deals, and recent activities.
-- **Customer Management (`/customers` & `/customers/:id`):** Dynamic table with backend **search, status filtering, sorting, and pagination**, linked Company dropdown, Add/Edit modal, delete confirmation with cascading cleanup, and a rich detail timeline showing associated Company, Deals, and Activities.
-- **Company Management (`/companies`):** Organization cards displaying industry, website, address, and **associated customers** via Mongoose virtual populate.
-- **Deal Management (`/deals`):** Sales pipeline table linked to customers, deal values formatted as USD, inline `PATCH` stage updates (`new → qualified → proposal → negotiation → won/lost`), status filter, search, and pagination.
-- **Activity Management (`/activities`):** Log calls, emails, meetings, notes, and tasks connected to customers with type filtering, search, pagination, edit, and delete.
-- **Preserved Workspace & Security:** JWT login/signup/logout with HTTP-only cookies, reusable `protect` middleware, `AuthContext`, `UserContext`, `Dashboard`, `Users`, `UserDetails`, `Profile`, and `Unauthorized` screens.
-
----
-
-## 3. Technology Stack
-
-| Layer | Stack |
+| Layer | Technologies |
 | :--- | :--- |
-| **Frontend** | React 19, Vite 6, JavaScript, React Hooks, React Context API, React Router v7, Axios, Tailwind CSS v4, Lucide Icons |
-| **Backend** | Node.js, Express 5, MongoDB 7, Mongoose 9, `jsonwebtoken`, `bcrypt`, `cookie-parser`, `cors`, `dotenv` |
-| **Testing** | Jest + Supertest (Backend), Vitest + React Testing Library + jsdom (Frontend) |
+| **Frontend** | React 19, Vite 6 (`esbuild` minify), Tailwind CSS v4, React Router v7, Axios, Lucide React, `rollup-plugin-visualizer` |
+| **Backend** | Node.js 20+, Express 5, MongoDB 7 / Atlas, Mongoose 9, `helmet`, `compression`, `cors`, `cookie-parser`, `jsonwebtoken`, `bcrypt`, `dotenv` |
+| **Deployment** | Vercel (Frontend SPA) · Render Blueprint / Docker Alpine (Backend API) · MongoDB Atlas (Database) |
+| **Testing** | Jest + Supertest (33 backend tests) · Vitest + React Testing Library + jsdom (22 frontend tests) |
 
 ---
 
-## 4. Architecture Overview
+## 3. Production Architecture
 
 ```text
-Mongoose/
-├── mongoose-schema-day-2/          # Express 5 + Mongoose 9 REST Backend
-│   └── src/
-│       ├── config/db.js
-│       ├── models/                 # User, Company, Customer, Deal, Activity
-│       ├── controllers/            # auth, user, crmStats, company, customer, deal, activity
-│       ├── routes/                 # /api/auth, /api/users, /api/crm, /api/companies, /api/customers, /api/deals, /api/activities
-│       ├── middleware/             # auth.js (protect), errorHandler.js
-│       ├── utils/                  # token.js, queryHelper.js (pagination, sort, regex escape)
-│       └── tests/                  # auth.test.js, users.test.js, crm.test.js
-└── frontend/                       # React 19 + Vite + Tailwind CSS Dashboard
-    └── src/
-        ├── components/             # Layout, Pagination, Toast, ConfirmDialog, UserModal, crm/* Modals
-        ├── context/                # AuthContext, UserContext
-        ├── hooks/                  # useDebounce, useUsers, useUserDetails
-        ├── pages/                  # Login, Signup, Dashboard, Users, UserDetails, Profile, Unauthorized
-        │   └── crm/                # CrmDashboard, Customers, CustomerDetails, Companies, Deals, Activities
-        ├── routes/ProtectedRoute.jsx
-        ├── services/api.js         # Single centralized Axios instance + entity API helpers
-        └── tests/                  # auth.test.jsx, sync.test.jsx, crm.test.jsx
+User Browser
+   │  HTTPS
+   ▼
+Vercel Edge / CDN (frontend/dist)
+   • Immutable cached /assets/* (vendor + lazy route chunks)
+   • SPA fallback rewrite -> /index.html
+   • Security headers (nosniff, DENY, Referrer-Policy)
+   │  Axios (VITE_API_URL, withCredentials: true)
+   ▼
+Render Web Service / Docker (mongoose-schema-day-2)
+   • trust proxy = 1 · x-powered-by disabled
+   • Helmet security headers · gzip compression
+   • Strict CORS (FRONTEND_URL only in NODE_ENV=production)
+   • GET /api/health · graceful SIGINT/SIGTERM shutdown
+   • JWT protect middleware · express.json({ limit: "1mb" })
+   │  TLS (MONGODB_URI)
+   ▼
+MongoDB Atlas (Production Cluster)
+   • Collections: users, companies, customers, deals, activities
 ```
 
 ---
 
-## 5. Database Schema Design
+## 4. Frontend Build Configuration
 
-| Model | Key Fields | Indexes & Virtuals |
-| :--- | :--- | :--- |
-| **Company** | `name` (unique), `industry`, `website`, `address` | Virtual `customers` (`ref: "Customer"`, `foreignField: "company"`) |
-| **Customer** | `customerId` (`CUST-XXXXXX`, unique), `fullName`, `email` (unique), `phone`, `company` (`ObjectId`), `status` (`lead \| prospect \| active \| inactive`) | `{ status: 1, createdAt: -1 }`, text index on `fullName`/`email` |
-| **Deal** | `title`, `value` (`>= 0`), `customer` (`ObjectId`, required), `status` (`new \| qualified \| proposal \| negotiation \| won \| lost`), `expectedCloseDate` | `{ status: 1, expectedCloseDate: 1 }`, `{ customer: 1 }` |
-| **Activity** | `title`, `type` (`call \| email \| meeting \| note \| task`), `description`, `customer` (`ObjectId`, required), `activityDate` | `{ customer: 1, activityDate: -1 }`, `{ type: 1 }` |
-| **User** | `firstName`, `lastName`, `email` (unique), `password` (`select: false`, bcrypt hashed), `age`, `role`, `isActive` | Virtual `fullName`, async `pre("save")` bcrypt hook |
+In [`frontend/vite.config.js`](frontend/vite.config.js):
+- `build.target: "es2020"`, `build.minify: "esbuild"`, `build.cssMinify: true`, `build.sourcemap: false`
+- `chunkSizeWarningLimit: 500`
+- Conditional `rollup-plugin-visualizer` treemap emitted **only** when `npm run build:analyze` runs (`../submission/bundle-stats.html`, never shipped inside `dist/`)
 
 ---
 
-## 6. Why Mongoose References Were Selected
+## 5. Bundler Optimization Decisions
 
-- **What was implemented:** `Customer.company`, `Deal.customer`, and `Activity.customer` store `mongoose.Schema.Types.ObjectId` references instead of embedding full subdocuments.
-- **Why:** Customer and company details change over time (email, industry, phone, status). Duplicating embedded copies across dozens of deals and activities creates stale, inconsistent records.
-- **Tradeoff / Benefit:** Requires `.populate()` or parallel queries on reads, which is cleanly handled by MongoDB indexes—while giving a single source of truth and straightforward updates.
-
----
-
-## 7. How Customer–Company Relationships Work
-
-- **What was implemented:** A one-to-many normalized relationship (`Customer` stores `company: ObjectId`, while `Company` defines a Mongoose virtual populate `customers`).
-- **Why:** Storing a `customers: [ObjectId]` array inside `Company` can grow unbounded and drift out of sync with `Customer.company`.
-- **On Deletion:** Deleting a company runs `Customer.updateMany({ company: id }, { $set: { company: null } })` so customer records remain intact with zero dangling ObjectId references.
+| Decision | What Was Implemented | Why Selected | Alternatives Considered | Benefit |
+| :--- | :--- | :--- | :--- | :--- |
+| **Manual Vendor Chunks** | Split `react-vendor`, `http-vendor` (`axios`), and `icons-vendor` (`lucide-react`) | Stable libraries change rarely across deploys | Single monolithic bundle | Better long-term browser caching; users re-download only changed app chunks |
+| **esbuild Minification** | Enabled `minify: "esbuild"` & `cssMinify: true` | Built into Vite 6, 10–100x faster than Terser | Terser plugin | Fast CI builds with compact output and zero extra dependency |
+| **Disable Prod Sourcemaps** | `build.sourcemap: false` | Prevent exposing readable source maps publicly | `sourcemap: true` / `"hidden"` | Smaller build artifacts and reduced source exposure |
+| **Conditional Analyzer** | `rollup-plugin-visualizer` gated behind `ANALYZE=true` | Inspect real treemap sizes on demand | Permanent visualizer plugin | Zero impact on normal `npm run build` |
 
 ---
 
-## 8. How Deals & Activities Connect to Customers
+## 6. Code Splitting & Lazy Loading
 
-- **What was implemented:** Both `Deal` and `Activity` require a valid `customer` ObjectId reference verified server-side (`validateCustomerRef`) before creation or reassignment.
-- **Detail Aggregation:** `GET /api/customers/:id` loads the customer, populates `company`, and fetches matching deals and activities in parallel with `Promise.all()`.
-- **On Deletion:** Deleting a customer removes its associated deals and activities via `Promise.all([Deal.deleteMany(...), Activity.deleteMany(...)])` so no orphaned records remain.
-
----
-
-## 9. REST API Design Decisions
-
-- **What was implemented:** Consistent resource-oriented routes (`/api/customers`, `/api/companies`, `/api/deals`, `/api/activities`, `/api/crm/stats`) returning uniform JSON envelopes (`{ success, message?, data, pagination? }`).
-- **Why:** Predictable status codes (`200`, `201`, `400`, `401`, `404`, `409`, `500`) and envelopes simplify frontend Axios handling, testing, and error reporting.
-- **Partial Updates:** Both `PUT` and `PATCH` are supported so inline UI controls (like deal stage dropdowns) can send minimal payloads.
+All 13 route components in [`frontend/src/App.jsx`](frontend/src/App.jsx) use `React.lazy()` wrapped in `<Suspense fallback={<PageLoader />}>`:
+- Public auth routes (`Login`, `Signup`, `Unauthorized`) never wait for CRM modules (`Customers`, `Companies`, `Deals`, `Activities`) to download.
+- Initial monolithic **487.23 kB** JS bundle was split into **24 chunks**, reducing the app entry chunk to **12.94 kB** (`4.52 kB` gzip) — a **97.3% reduction** in entry JS size.
 
 ---
 
-## 10. Why Pagination, Filtering & Sorting Run on the Backend
+## 7. Environment Variable Mapping
 
-- **What was implemented:** Shared `src/utils/queryHelper.js` parses `page`, `limit` (capped at `100`), `sortBy` (allowlisted fields only), `order` (`asc`/`desc`), and escaped regex search strings.
-- **Why:** Fetching an entire collection into React breaks down as CRM records grow, wastes bandwidth, and leaks unneeded data.
-- **Example Request:**
-  ```http
-  GET /api/customers?page=1&limit=10&search=john&status=active&sortBy=createdAt&order=desc
-  ```
-- **Pagination Metadata Returned:** `{ currentPage, totalPages, totalRecords, pageSize }`.
+| Scope | Variable | Purpose | Required in Prod |
+| :--- | :--- | :--- | :--- |
+| **Backend** | `PORT` | Assigned HTTP port (binds `0.0.0.0`) | Platform-assigned |
+| **Backend** | `NODE_ENV` | `production` activates strict CORS, `Secure` cookies & strict `/api/health` | Yes (`production`) |
+| **Backend** | `MONGODB_URI` | MongoDB Atlas URI (`MONGO_URI` fallback kept for compatibility) | Yes (Secret) |
+| **Backend** | `JWT_SECRET` | Cryptographic secret (`>= 32` random bytes) | Yes (Secret) |
+| **Backend** | `JWT_EXPIRES_IN` | Token & cookie lifetime (e.g. `1d`) | Recommended |
+| **Backend** | `FRONTEND_URL` | Allowed CORS frontend origin(s), comma-separated (`CLIENT_URL` fallback) | Yes |
+| **Frontend** | `VITE_API_URL` | Public Express API base URL (e.g. `https://<api>.onrender.com/api`) | Yes (Public) |
 
----
-
-## 11. How React State Synchronizes with Backend Data
-
-- **What was implemented:** `useState` stores form inputs, search/filter/sort/page controls, loading flags, errors, and API payloads; `useEffect` triggers fetches on mount or dependency change with `AbortController` cleanup.
-- **Why:** Canceling in-flight requests on unmount or rapid filter changes prevents race conditions and memory leaks. After `POST`, `PUT`, `PATCH`, or `DELETE`, the UI re-fetches or updates state directly from the verified backend response—never from fake local records.
-- **Context Scope:** `AuthContext` manages global session state; `UserContext` syncs user management; CRM entity lists remain page-scoped to avoid unnecessary global re-renders.
+Copy `.env.example` files locally — **never commit `.env` files**.
 
 ---
 
-## 12. How Axios Handles API Requests
+## 8. Frontend Deployment Platform & Configuration
 
-- **What was implemented:** A single Axios instance in `frontend/src/services/api.js` configured with `baseURL` (`import.meta.env.VITE_API_URL || "/api"`), `withCredentials: true`, `timeout: 15000`, and JSON headers.
-- **Helpers:** Domain API modules (`crmApi`, `companyApi`, `customerApi`, `dealApi`, `activityApi`, `userApi`) accept optional `AbortSignal`s.
-- **Interceptors:** Quietly pass cancellation errors, notify `AuthContext` on unexpected `401` responses, and normalize network/timeout/server/validation errors via `normalizeApiError()`.
-
----
-
-## 13. Loading & Error Handling Strategy
-
-- **Loading:** Pulsing skeleton cards on dashboards, centered loaders inside tables/detail views, and disabled submit buttons with inline spinners to prevent duplicate submissions.
-- **Error:** Inline alert banners with working **Retry** actions for failed fetches, explicit `404` states for missing records, and field-level validation messages for `400`/`409` responses.
+- **Primary Platform:** **Vercel** ([`frontend/vercel.json`](frontend/vercel.json))
+  - Root Directory: `frontend`
+  - Install Command: `npm ci`
+  - Build Command: `npm run build`
+  - Output Directory: `dist`
+  - SPA fallback rewrite routes client paths (`/crm`, `/customers/:id`, etc.) to `/index.html` while keeping `/assets/*` immutable-cached for 1 year (`max-age=31536000, immutable`).
+- **Alternatives Supported:** Netlify & Cloudflare Pages via `frontend/public/_redirects` and `frontend/public/_headers`.
 
 ---
 
-## 14. Input Validation Strategy
+## 9. Backend Deployment Platform & Configuration
 
-- **Frontend:** Controlled inputs validate required fields, email format, phone format, website URLs, non-negative deal values, and required customer selections before submitting.
-- **Backend (Source of Truth):** Express controllers validate MongoDB ObjectIds (`isValidObjectId`), referenced document existence, enum values, and allowlisted update/sort fields; Mongoose schemas enforce regexes, uniqueness, min/max bounds, and required rules.
-
----
-
-## 15. Authentication & Authorization
-
-- Passwords are salted and hashed with `bcrypt` (`select: false` + `toJSON` transform).
-- JWTs are stored inside **HTTP-only cookies** (`SameSite=Lax` in dev, `Secure` + `SameSite=None` in production), with `Authorization: Bearer <token>` fallback for API clients and automated tests.
-- Reusable `protect` middleware guards `/api/auth/me`, `/api/users/*`, `/api/crm/*`, `/api/customers/*`, `/api/companies/*`, `/api/deals/*`, and `/api/activities/*`.
+- **Primary Platform:** **Render Web Service** ([`render.yaml`](render.yaml))
+  - Root Directory: `mongoose-schema-day-2`
+  - Build Command: `npm ci`
+  - Start Command: `npm start`
+  - Health Check Path: `/api/health`
+  - `JWT_SECRET` auto-generated by Blueprint.
+- **Container Option:** [`mongoose-schema-day-2/Dockerfile`](mongoose-schema-day-2/Dockerfile) (`node:20-alpine`, `npm ci --omit=dev`, non-root `node` user, built-in `HEALTHCHECK`).
 
 ---
 
-## 16. Automated Testing Approach
+## 10. Database Production Configuration
 
-- **Backend (Jest + Supertest):** Independent tests mocking only the Mongoose layer while running real Express routes, middleware, validation, pagination, population logic, and error handling (`auth.test.js`, `users.test.js`, `crm.test.js`).
-- **Frontend (Vitest + React Testing Library):** Tests real React pages, Context, hooks, forms, debounced search, filters, pagination, loading indicators, and error alerts with mocked Axios services (`auth.test.jsx`, `sync.test.jsx`, `crm.test.jsx`).
+- `src/config/db.js` checks `MONGODB_URI || MONGO_URI`, sets `serverSelectionTimeoutMS: 10000` for fast failure visibility, and exports `disconnectDB()` / `getDatabaseStatus()` for graceful shutdown and `/api/health`.
+- Production MongoDB Atlas cluster should allow outbound IPs from the backend host and use a dedicated least-privilege database user.
 
-Run tests:
+---
+
+## 11. CORS & Security Configuration
+
+- `helmet()` enforces secure HTTP headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options`, etc.) and `x-powered-by` is disabled.
+- `compression()` enables gzip/deflate responses.
+- `app.set("trust proxy", 1)` ensures `Secure` cookies work behind cloud TLS terminators.
+- In `NODE_ENV=production`, `localhost` defaults are automatically excluded from CORS; disallowed origins receive a clean **HTTP 403** (`Origin not allowed by CORS`).
+- `express.json({ limit: "1mb" })` protects against oversized payloads.
+- Graceful `SIGINT` / `SIGTERM` shutdown closes HTTP and MongoDB connections cleanly within a 10s failsafe timer.
+
+---
+
+## 12. Production Deployment Status & URLs
+
+> **Honest Status:** Live cloud deployment could **not** be executed automatically from this environment because no Vercel, Render, Railway, Fly.io, or MongoDB Atlas CLI credentials are authorized locally. See `submission/DEPLOYMENT_STATUS.md` for the exact checklist to connect your accounts and go live in minutes.
+>
+> All production build, security, CORS, health-check, and preview checks were verified locally against `vite preview` (`http://127.0.0.1:4173`) and Express in `NODE_ENV=production` (`http://127.0.0.1:5001`).
+
+---
+
+## 13. Build & Deployment Commands
+
 ```bash
-cd mongoose-schema-day-2 && npm test
-cd frontend && npm test
-```
-
----
-
-## 17. Installation & Setup Instructions
-
-**Backend:**
-```bash
+# Backend
 cd mongoose-schema-day-2
-npm install
-Copy-Item .env.example .env   # Configure MONGO_URI and JWT_SECRET
-npm run dev                   # Runs on http://localhost:5000
-```
+npm ci
+npm test            # Run 33 Jest + Supertest tests
+npm start           # Start production server
 
-**Frontend:**
-```bash
+# Frontend
 cd frontend
-npm install
-npm run dev                   # Runs on http://localhost:5173 (proxies /api to :5000)
+npm ci
+npm test            # Run 22 Vitest + React Testing Library tests
+npm run build       # Optimized production build -> dist/
+npm run build:analyze  # Generates ../submission/bundle-stats.html
+npm run preview     # Serve production dist/ locally on :4173
 ```
 
 ---
 
-## 18. API Endpoint Documentation
+## 14. Automated Testing Instructions
 
-| Resource | Endpoints | Query / Notes |
-| :--- | :--- | :--- |
-| **Auth** | `POST /api/auth/signup`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` | HTTP-only cookie + Bearer support |
-| **CRM Stats** | `GET /api/crm/stats` | Returns live counts, deal value totals, recent deals & activities |
-| **Customers** | `GET / POST /api/customers`, `GET / PUT / PATCH / DELETE /api/customers/:id` | Supports `page`, `limit`, `search`, `status`, `company`, `sortBy`, `order` |
-| **Companies** | `GET / POST /api/companies`, `GET / PUT / PATCH / DELETE /api/companies/:id` | Populates virtual `customers`; deletion nulls `Customer.company` |
-| **Deals** | `GET / POST /api/deals`, `PUT / PATCH / DELETE /api/deals/:id` | Populates `customer`; supports `search`, `status`, `customer`, pagination |
-| **Activities** | `GET / POST /api/activities`, `PUT / PATCH / DELETE /api/activities/:id` | Populates `customer`; supports `search`, `type`, `customer`, pagination |
-| **Users** | `GET /api/users/stats`, `GET / POST /api/users`, `GET / PUT / PATCH / DELETE /api/users/:id` | Preserved Day 2/3 user management endpoints |
+- **Backend (4 suites / 33 tests):** `auth.test.js` (14), `users.test.js` (8), `crm.test.js` (6), `production.test.js` (5 — `/api/health`, Helmet headers, CORS 403 & prod exclusion of localhost, 404/400 handling).
+- **Frontend (4 suites / 22 tests):** `auth.test.jsx` (6), `sync.test.jsx` (8), `crm.test.jsx` (5), `production.test.jsx` (3 — Axios defaults, error normalization, lazy `Suspense` route loading).
 
 ---
 
-## 19. Screenshots & Local Reports
+## 15. Performance Results (Real Measurements)
 
-Local submission artifacts (screenshots and PDF reports) are stored under `submission/` and excluded from GitHub via `.gitignore`.
+- **Before optimization:** 1 monolithic JS chunk (`487.23 kB` raw / `136.14 kB` gzip)
+- **After optimization:** **24 JS chunks** + 1 CSS bundle (`35.72 kB` raw / `6.83 kB` gzip)
+  - Entry JS (`index`): **12.94 kB** raw (**4.52 kB** gzip) — **97.3% smaller**
+  - `react-vendor`: **262.63 kB** raw (**83.31 kB** gzip)
+  - `http-vendor`: **64.55 kB** raw (**23.87 kB** gzip)
+  - `icons-vendor`: **18.43 kB** raw (**3.70 kB** gzip)
+  - Individual lazy route chunks: **1.57 kB – 15.43 kB** raw (**0.71 kB – 4.57 kB** gzip)
+- Detailed live Chrome timing metrics and resource transfer sizes are captured in `submission/screenshots/prod-10-performance-audit.png` and `submission/Day-4-Production-Deployment-Report.pdf`.
+
+---
+
+## 16. Screenshots & Reports
+
+Local submission artifacts (kept outside GitHub via `.gitignore`):
+- `submission/Day-4-Production-Deployment-Report.pdf`
+- `submission/DEPLOYMENT_STATUS.md`
+- `submission/bundle-stats.html`
+- `submission/screenshots/prod-01-*.png` through `prod-10-*.png`

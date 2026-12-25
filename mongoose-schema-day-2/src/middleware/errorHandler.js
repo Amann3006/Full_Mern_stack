@@ -45,7 +45,15 @@ const errorHandler = (err, req, res, next) => {
         });
     }
 
-    // 4. Malformed JSON request body
+    // 4. CORS or explicit HTTP status errors (e.g., 403 Origin not allowed)
+    if (err.status === 403 || err.message === "Origin not allowed by CORS") {
+        return res.status(403).json({
+            success: false,
+            message: "Origin not allowed by CORS",
+        });
+    }
+
+    // 5. Malformed JSON request body
     if (err instanceof SyntaxError && err.status === 400 && "body" in err) {
         return res.status(400).json({
             success: false,
